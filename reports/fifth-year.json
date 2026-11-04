@@ -1,0 +1,107 @@
+{
+  "report": "fifth-year",
+  "description": "SACSCOC Fifth-Year Interim Report: Fifth-Year Compliance Certification for selected standards, plus the Impact Report of the Quality Enhancement Plan.",
+  "principles_file": "principles/fifth-year.json",
+  "titles": {
+    "report": "SACSCOC Fifth-Year Interim Report",
+    "website": "Fifth-Year Interim Report",
+    "pdf_file": "SACSCOC-Fifth-Year-Interim-Report",
+    "requirements_heading": "Fifth-Year Compliance Certification"
+  },
+  "judgment": "☐ Compliant ☐ Non-Compliant ☐ Not Applicable",
+  "documents": [
+    "Overview",
+    "Leadership",
+    "Requirements",
+    "Support"
+  ],
+  "qep_documents": [
+    "QEP Impact Report",
+    "QEP Executive Summary"
+  ],
+  "copy_files": [
+    "Signatures.pdf",
+    "Summary.pdf"
+  ],
+  "parts": [
+    {
+      "document": "index"
+    },
+    {
+      "document": "Overview"
+    },
+    {
+      "document": "Leadership"
+    },
+    {
+      "document": "Support"
+    },
+    {
+      "heading": "Signatures Attesting to Integrity",
+      "pdf": "Signatures.pdf",
+      "alt": "Signed signature page attesting to the integrity of the report"
+    },
+    {
+      "heading": "Institutional Summary Form Prepared for SACSCOC Reviews",
+      "pdf": "Summary.pdf",
+      "alt": "Completed Institutional Summary Form prepared for SACSCOC reviews"
+    },
+    {
+      "heading": "Fifth-Year Compliance Certification",
+      "standards": true
+    },
+    {
+      "qep": true
+    }
+  ],
+  "response": {
+    "_comment": "Used when Setup-Report.ps1 is run with -Response: a report that answers the review committee's findings for the cited standards only. Rename the titles to match the name in your SACSCOC letter.",
+    "titles": {
+      "report": "SACSCOC Fifth-Year Interim Report: Response to the Review Committee",
+      "website": "Fifth-Year Response",
+      "pdf_file": "SACSCOC-Fifth-Year-Response",
+      "requirements_heading": "Responses to the Review Committee"
+    },
+    "qep_documents": [],
+    "parts": [
+      {
+        "document": "index"
+      },
+      {
+        "document": "Overview"
+      },
+      {
+        "document": "Leadership"
+      },
+      {
+        "document": "Support"
+      },
+      {
+        "heading": "Signatures Attesting to Integrity",
+        "pdf": "Signatures.pdf",
+        "alt": "Signed signature page attesting to the integrity of the report"
+      },
+      {
+        "heading": "Institutional Summary Form Prepared for SACSCOC Reviews",
+        "pdf": "Summary.pdf",
+        "alt": "Completed Institutional Summary Form prepared for SACSCOC reviews"
+      },
+      {
+        "heading": "Responses to the Review Committee",
+        "standards": true
+      }
+    ]
+  },
+  "templates": {
+    "Other Supporting Documents": [
+      "Welcome - Website.docx",
+      "Welcome - PDF.docx",
+      "Overview.docx",
+      "Leadership.docx",
+      "Requirements.docx"
+    ],
+    "QEP Impact Report": [
+      "QEP Impact Report.docx"
+    ]
+  }
+}

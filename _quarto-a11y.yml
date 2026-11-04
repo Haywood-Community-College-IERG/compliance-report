@@ -1,0 +1,12 @@
+# Accessibility check profile. Add it to the website profile:
+#   quarto render --profile website,a11y --output-dir _a11y
+# Test-Accessibility.ps1 does this and collects the results.
+#
+# Each page gets an axe-core report of WCAG 2.1 AA problems (the level the ADA Title II
+# web rule requires of public colleges). Keep this out of the published site.
+format:
+  html:
+    axe:
+      output: document
+      standard: wcag21aa
+      best-practice: true

@@ -14,7 +14,7 @@ $gray-200: #f8f5f0 !default;
 $gray-300: #dfd7ca !default;
 $gray-400: #ced4da !default;
 $gray-500: #98978b !default;
-$gray-600: #8e8c84 !default;
+$gray-600: #6b6a62 !default; // darkened from #8e8c84 for 4.5:1 contrast on $gray-200
 $gray-700: #495057 !default;
 $gray-800: #3e3f3a !default;
 $gray-900: #212529 !default;
@@ -24,17 +24,23 @@ $blue:    #325d88 !default;
 $indigo:  #6610f2 !default;
 $purple:  #6f42c1 !default;
 $pink:    #e83e8c !default;
-$red:     #d9534f !default;
-$orange:  #f47c3c !default;
+$red:     #b52b27 !default; // darkened from #d9534f for 4.5:1 contrast with white text
+$orange:  #b5480f !default; // darkened from #f47c3c for 4.5:1 contrast with white text
 $yellow:  #ffc107 !default;
-$green:   #93c54b !default;
+$green:   #4d7a26 !default; // darkened from #93c54b for 4.5:1 contrast with white text
 $teal:    #20c997 !default;
-$cyan:    #29abe0 !default;
+$cyan:    #1a6f93 !default; // darkened from #29abe0 for 4.5:1 contrast with white text
 
 //Enter your custom colors here using hex color codes
-$custom1: #7030A0 !default; // Dark Purple
-$custom2: #9999FF!default; // Light Purple
-$custom3: #00FFFF !default; // Aqua
+//
+// ACCESSIBILITY: text must have a contrast ratio of at least 4.5:1 with its background
+// (WCAG 2.1 AA). Check a pair at https://webaim.org/resources/contrastchecker/
+//   $custom1 is used for links on white and as the sidebar/navbar background.
+//   $custom2 and $custom3 are used for text on top of $custom1.
+$custom1: #7030A0 !default; // Dark Purple: 8.0:1 on white
+$custom2: #E0D4FF !default; // Light Purple: 5.7:1 on $custom1 (was #9999FF, 2.5:1 on white)
+$custom3: #00FFFF !default; // Aqua: 6.4:1 on $custom1
+$custom4: #FFD58A !default; // Light Gold: 5.8:1 on $custom1
 
 $primary:       $blue !default;
 $secondary:     $gray-600 !default;
@@ -45,7 +51,7 @@ $danger:        $red !default;
 $light:         $gray-200 !default;
 $dark:          $custom1 !default;
 
-$min-contrast-ratio:   2 !default;
+$min-contrast-ratio:   4.5 !default; // Bootstrap picks button text color to meet this ratio
 
 // Change the body text color here
 
@@ -53,7 +59,7 @@ $body-color:                $black !default;
 
 // Change the link text color here
 
-$link-color:                $custom2 !default;
+$link-color:                $custom1 !default;
 
 // Fonts
 
@@ -87,7 +93,7 @@ $navbar-hl:                         $custom3 !default; /* changes the font color
 // Change the sidebar font color here
 
 $sidebar-fg:                        $white !default; /* changes the font color of all the items */
-$sidebar-active-color:              $orange !default; /* changes the font color of the selected item */
+$sidebar-active-color:              $custom4 !default; /* changes the font color of the selected item */
 $sidebar-hover-color:               $custom2 !default; /* changes the font color of the item that is hovered over */
 
 // Pagination

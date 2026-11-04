@@ -1,23 +1,14 @@
+# Native profile: quarto render --profile=native
+# Writes pandoc's internal representation of each page. Use it to see what the Word
+# styles turned into when a page does not render the way you expect.
 project:
   type: website
 
-  
   render:
-    - index.qmd
-    - requirements.qmd
-    - requirements/*.qmd
-    # - requirements/Standard 14.3.qmd
-    - QEP Impact Report.qmd
-    - support.qmd
-    - overview.qmd
-    - leadership.qmd
-    - signatures.qmd
-    - summary.qmd
-    - documents.qmd
-
-filters:
-  - accreditation
-  - fontawesome
-  - quarto
+    - "*.qmd"
+    - "requirements/*.qmd"
+    - "!report.qmd"
+    # The two welcome documents are merged into index.qmd.
+    - "!Welcome*.qmd"
 
 format: native

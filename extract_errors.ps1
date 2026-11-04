@@ -1,24 +1,32 @@
+#Requires -Version 7
+# Pull the problems the accreditation filter reported out of a render log:
+# missing evidence files, missing standards, and images without alt text.
+#
+#   .\render_log.bat website     (writes trace_website.log)
+#   pwsh .\extract_errors.ps1 trace_website.log
 param (
     [string]$InputFileName = "trace_website.log"
 )
 
-# Extract the TYPE from the input file name
-$Type = $InputFileName -replace '.*_(.*)\..*', '$1'
+if (!(Test-Path -Path $InputFileName -PathType Leaf)) {
+    Write-Error "Log file not found: $InputFileName"
+    exit 1
+}
 
-# Define the output file name
+# Extract the TYPE from the input file name (trace_website.log -> website)
+$Type = $InputFileName -replace '.*_(.*)\..*', '$1'
 $OutputFileName = "extract_errors_$Type.txt"
 
-# Read the log file line by line
-Get-Content $InputFileName | ForEach-Object {
-    # Check if the line starts with the specified pattern
-    if ($_ -match "^\(D\) accreditation: \[.*\]: \(ERROR\) .* not found.* (.*)$") {
-        # Extract the portion contained in parentheses
-        $errormatches = [regex]::Match($_, "\(D\) accreditation: \[.*\]: \(ERROR\) .* not found.* \((.*)\)$")
-        if ($errormatches.Success) {
-            # Output the extracted portion
-            $errormatches.Groups[1].Value
-        }
-    }
-} | Out-File $OutputFileName
+# Warnings look like: (W) accreditation: Evidence file not found (Standard 1 - Board-Policy.pdf)
+$pattern = '(?:\(W\)|WARN(?:ING)?:?)\s*(accreditation|pdfpages):\s*(.*)$'
 
-Write-Output "Parsing complete. Extracted portions saved to $OutputFileName"
+$found = Get-Content $InputFileName | ForEach-Object {
+    $m = [regex]::Match($_, $pattern)
+    if ($m.Success) {
+        $m.Groups[2].Value.Trim()
+    }
+} | Sort-Object -Unique
+
+$found | Out-File $OutputFileName
+
+Write-Output "Found $(@($found).Count) problems. Saved to $OutputFileName"

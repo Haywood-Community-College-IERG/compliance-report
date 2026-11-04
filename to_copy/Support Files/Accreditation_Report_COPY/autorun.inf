@@ -1,4 +1,8 @@
-[Autorun]
-open=_site\index.html
-action=_site\index.html
-icon=_site\images\Mountain.png
+[autorun]
+; Windows has ignored AutoRun on USB drives since Windows 7, so this only sets the
+; drive's name and icon in File Explorer (and offers the site on CDs and DVDs).
+; shellexecute opens a document with its default program; open= only runs programs.
+shellexecute=LaunchWebSite.html
+label=SACSCOC Fifth-Year Interim Report
+icon=Mountain.ico
+action=Open the SACSCOC Fifth-Year Interim Report website

@@ -1,1329 +1,905 @@
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
-local List = require 'pandoc.List'
-
-local site_path = "_site"
-local site_indirect = "./"
-
-local yaml_tagname = "accreditation"
-local debug = "warning" -- can be blank or "error"
-
-local root_dir = ""
-local file_being_processed = ""
-
-local chapter_heading = ""
-local chapter_heading_zero = ""
-local chapter_heading_attr = ""
-
-local artifact_target = "_blank"
-local artifact_page = false
-
-local sources_style = "Sources"
-local sources_header = "Sources"
---local sources_path = "../documents"
-local sources_path = "documents"
-local sources_path_sub = "" 
-local sources_path_core_sub = "" 
-local sources_sorted = true
-local sources_as_filename = false
-
-local standards_path = "requirements"
-local standards_target = false
-local standards_core_suffix = ""
-
-local link_to_artifact_style = "Link to Artifact"
-
-local unitcode_style = "Unit Code"
-
-local link_to_artifact_assessment_style = "Assessment"
-local link_to_artifact_assessment_sep = "_"
-local link_to_artifact_assessment_suffix = ""
-
-local link_to_artifact_review_style = "Review"
-local link_to_artifact_review_sep = "_"
-local link_to_artifact_review_suffix = "_PR"
-
-local link_to_artifact_job_prefix = "Job Description"
-local link_to_artifact_job_prefix_sep = " - "
-local link_to_artifact_job_suffix = ""
-local link_to_artifact_job_suffix_sep = ""
-
-local link_to_artifact_resume_prefix = "Resume"
-local link_to_artifact_resume_prefix_sep = " - "
-local link_to_artifact_resume_suffix = ""
-local link_to_artifact_resume_suffix_sep = ""
-
-local link_standard_style = "Link to Standard"
-
-local hyperlink_evidence_path = ""
-local replace_spaces = true
-
-local judgment_style = "Judgment"
-
-local sources_html_open = '<ul type="1">'
-local sources_html_start = '<li>'
-local sources_html_end = '</li>'
-local sources_html_close = '</ul>'
-
-local sources_pdf_open = '\n\\begin{enumerate}\n\\def\\labelenumi{\\arabic{enumi}.}\n\\itemsep1pt\\parskip0pt\\parsep0pt\n'
-local sources_pdf_start = '\\item\n'
-local sources_pdf_end = '\n'
-local sources_pdf_close = '\\end{enumerate}\n\n'
-
-local li_open = '<ul type="1">'
-local li_start = '<li>'
-local li_end = '</li>'
-local li_close = '</ul>'
-
-local qep_part_content = "QEP" --  "Impact Report of the Quality Enhancement Plan"
-local qep_part_number = 99
-
-local output_format = ""
-
-local sources_list = pandoc.List() -- {}
-
-local trace_options = { "link_to_artifact_style",
-                        --"link_to_artifact_style:evidence_search",
-                        --"link_to_artifact_style:sources_list",
-                        "link_standard_style", 
-                        "make_link",
-                        "add_to_sources",
-                        --"unitcode_style",
-                        --"isfile",
-                        --"isdir",
-                        -- "link_standard_style:evidence_search"
-                        "sources_block",
-                        -- "judgment_style",
-                        -- "sources_style",
-                        -- "DIV",
-                        "LINK",
-                        "SPAN",
-                        --"IMAGE",
-                        --"STR","PLAIN",
-                        --"HEADER",
-                        "HEADER 1",
-                        --"HEADER 2",
-                        "META",
-                        -- "IZ",
-                        --"DUMP",
-                     }
-                      
-local core_standards = { "Standard 06.1", "Standard 08.1", "Standard 09.1", "Standard 09.2", "Standard 12.1" }
-
-local function qldebug(opt, msg)
-    if contains(trace_options, opt) and debug == "warning" then
-        quarto.log.debug(yaml_tagname .. ": [" .. opt .. "]: " .. msg)
-    end
-end
-                    
-local function qlerror(opt, msg)
-    if contains(trace_options, opt) and (debug == "warning" or debug == "error") then
-        qldebug(opt, "(ERROR) " .. msg)
-    end
-end
-
-function isfile(file)
-    -- some error codes:
-    -- 13 : EACCES - Permission denied
-    -- 17 : EEXIST - File exists
-    -- 20	: ENOTDIR - Not a directory
-    -- 21	: EISDIR - Is a directory
-    --
-    qldebug("isfile", "    ...file: " .. file)
-    local isok, errstr, errcode = os.rename(file, file)
-    if isok == nil then
-        if errcode == 13 then 
-            -- Permission denied, but it exists
-            return true
-        end
-        return false
-    end
-    return true
-end
-
-function isdir(dirpath)
-    qldebug("isdir", "    ...dirpath: " .. dirpath)
-    return isfile(dirpath .. "/")
-end
-                      
-function contains(tbl, str)
-    for _, value in pairs(tbl) do
-        if value == str then
-        return true
-        end
-    end
-    return false
-end
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
---- Returns the type of a metadata value.
---
--- @param v a metadata value
--- @treturn string one of `Blocks`, `Inlines`, `List`, `Map`, `string`, `boolean`
-local function metatype (v)
-    if PANDOC_VERSION <= '2.16.2' then
-        local metatag = type(v) == 'table' and v.t and v.t:gsub('^Meta', '')
-        return metatag and metatag ~= 'Map' and metatag or type(v)
-    end
-    return pandoc.utils.type(v)
-end
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
-local type = pandoc.utils.type or metatype
-
-
--- From https://github.com/nmfs-opensci/quarto_titlepages
-local function dump(o)
-    if type(o) == 'table' then
-        qldebug("DUMP", "    ...table")
-        local s = '{ '
-        for k,v in pairs(o) do
-            if type(k) ~= 'number' then k = '"'..k..'"' end
-            s = s .. '['..k..'] = ' .. dump(v) .. ','
-        end
-        return s .. '} '
-    else
-        qldebug("DUMP", "    ...string")
-        return tostring(o)
-    end
-end
-
--- Based on code from https://github.com/nmfs-opensci/quarto_titlepages
-local function has_attr (tab, attr)
-    for index, value in pairs(tab) do
-        if index == attr then
-            return true
-        end
-    end
-
-    return false
-end
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
---- Returns a function which checks whether an object has the given ID.
-local function has_id (id)
-    return function(x) return x.id == id end
-end
-
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
---- Insert a named object into a list; if an object of the same name exists
--- already, add all properties only present in the new object to the existing
--- item.
-function merge_on_id (list, namedObj)
-    local elem, idx = list:find_if(has_id(namedObj.id))
-    local res = elem and add_missing_entries(namedObj, elem) or namedObj
-    local obj_idx = idx or (#list + 1)
-    -- return res, obj_idx
-    list[obj_idx] = res
-    return res, #list
-end
-
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
--- Split a string at commas.
-local function comma_separated_values(str)
-    local acc = List:new{}
-    for substr in str:gmatch('([^,]*)') do
-        acc[#acc + 1] = substr:gsub('^%s*', ''):gsub('%s*$', '') -- trim
-    end
-    return acc
-end
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
---- Ensure the return value is a list.
-local function ensure_list (val)
-    if type(val) == 'List' then
-        return val
-
-    elseif type(val) == 'Inlines' then
-        -- check if this is really a comma-separated list
-        local csv = comma_separated_values(pandoc.utils.stringify(val))
-        if #csv >= 2 then
-            return csv
-        end
-        return List:new{val}
-
-    elseif type(val) == 'table' and #val > 0 then
-        return List:new(val)
-
-    else
-        -- Anything else, use as a singleton (or empty list if val == nil).
-        return List:new{val}
-
-    end
-end
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
---- Copy all key-value pairs of the first table into the second iff there is no
--- such key yet in the second table.
--- @returns the second argument
-function add_missing_entries(a, b)
-    for k, v in pairs(a) do
-        b[k] = b[k] or v
-    end
-    return b
-end
-
--- From https://github.com/pandoc/lua-filters/blob/master/scholarly-metadata/scholarly-metadata.lua
---- Create an object with a name. The name is either taken directly from the
--- `name` field, or from the *only* field name (i.e., key) if the object is a
--- dictionary with just one entry. If neither exists, the name is left unset
--- (`nil`).
-function to_named_object (obj)
-    local named = {}
-    if type(obj) == 'Inlines' then
-        -- Treat inlines as the name
-        named.name = obj
-        named.id = pandoc.utils.stringify(obj)
-
-    elseif type(obj) ~= 'table' then
-        -- if the object isn't a table, just use its value as a name.
-        named.name = pandoc.MetaInlines{pandoc.Str(tostring(obj))}
-        named.id = tostring(obj)
-
-    elseif obj.name ~= nil then
-        -- object has name attribute → just create a copy of the object
-        add_missing_entries(obj, named)
-        named.id = pandoc.utils.stringify(named.id or named.name)
-
-    elseif next(obj) and next(obj, next(obj)) == nil then
-        -- Single-entry table. The entry's key is taken as the name, the value
-        -- contains the attributes.
-        key, attribs = next(obj)
-        if type(attribs) == 'string' or type(attribs) == 'Inlines' then
-            named.name = attribs
-        else
-            add_missing_entries(attribs, named)
-            named.name = named.name or pandoc.MetaInlines{pandoc.Str(tostring(key))}
-        end
-        named.id = named.id and pandoc.utils.stringify(named.id) or key
-
-    else
-        -- this is not a named object adhering to the usual conventions.
-        error('not a named object: ' .. tostring(obj))
-
-    end
-
-    return named
-end
-
-function insert_zero(prefix_str, str)
-    if str == nil then
-        str = prefix_str
-        prefix_str = "Standard "
-    end
-    qldebug("IZ", "    ...IZ<-: [" .. prefix_str .. "], [" .. str .. "]")
-    local num_str = string.match(str, "^" .. prefix_str .. "(%d+%.?%d*)")
-    if num_str == nil then
-        return str
-    end
-    local num = tonumber(num_str)
-    if num == nil then
-        return str
-    end
-    local int_part, dec_part = math.modf(num)
-    local new_num_str = string.format("%02d", int_part)
-    if dec_part ~= 0 then
-        new_num_str = new_num_str .. string.sub(tostring(dec_part), 2)
-    end
-    rtn = string.gsub(str, num_str, new_num_str)
-    qldebug("IZ", "    ...IZ->: [" .. rtn .. "]")
-    return rtn
-end
-    
-function make_link(path, evidence, evidence_pg, evidence_txt, processing_standard)
-    qldebug("make_link", "    ...path: " .. path)
-    qldebug("make_link", "    ...evidence: " .. evidence)
-    qldebug("make_link", "    ...evidence_pg: " .. evidence_pg)
-    qldebug("make_link", "    ...evidence_txt: " .. evidence_txt)
-    local rtn_str = ""
-    local loc_output_format = output_format
-
-    local target_attr = "" -- {}
-
-    if processing_standard==nil then
-        processing_standard = false
-    end
-
-    evidence_txt = evidence_txt:gsub("%%20", " ")
-
-    -- Create the link to the evidence file as markdown. This will replace the former text.
-    if output_format == "html" then 
-        if chapter_heading_attr ~= "" and artifact_target == "_blank" and not processing_standard then 
-            --target_attr = {target = artifact_target}
-            target_attr = " target=\"" .. artifact_target .. "\""
-        else
-            target_attr = " target=\"_self\""
-        end
-
-        --rtn_str = pandoc.Link(evidence_txt, path .. evidence .. evidence_pg, evidence_txt, target_attr)
-        rtn_str = "<a href=\"" .. path .. evidence .. evidence_pg .. "\" " .. target_attr .. " >" .. evidence_txt .. "</a>"
-
-    elseif output_format == "pdf" or output_format == "latex" or output_format == "tex" then
-        if chapter_heading_attr ~= "" and artifact_target == "_blank" and not processing_standard then 
-            new_window_opt = "[pdfnewwindow=true]"
-        else
-            new_window_opt = ""
-        end
-        rtn_str = "\\href".. new_window_opt .."{" .. path .. evidence .. evidence_pg .. "}{{" .. evidence_txt .. "}}"
-        --rtn_str = pandoc.Link(evidence_txt, path .. evidence .. evidence_pg, evidence_txt, {target = artifact_target})
-        loc_output_format = "latex"
-    else 
-        rtn_str = "[" .. evidence_txt .. "](" .. path .. evidence .. evidence_pg .. ")"
-        --rtn_str = pandoc.Link(evidence_txt, path .. evidence .. evidence_pg, evidence_txt)
-
-    end
-
-    qldebug("make_link", "    ...rtn_str: " .. dump(rtn_str))
-    return rtn_str
-    --return pandoc.RawInline(loc_output_format, rtn_str)
-    
-end
-
-function add_to_sources2(sources_list, content, target, title)
-    qldebug("add_to_sources", "Add to sources[content]: " .. content)
-    qldebug("add_to_sources", "Add to sources[target]: " .. target)
-    qldebug("add_to_sources", "Add to sources[title]: " .. title)
-
-    local loc_link = pandoc.Inlines(pandoc.Link(pandoc.Str(content), target:gsub("%%20"," "), title))
-    --local loc_link = pandoc.Link(pandoc.Str(content), target, title)
-
-    -- Build up the list of sources. These will be managed below under the Sources Block
-    if sources_sorted then
-        local disp = nil
-        if #sources_list == 0 then
-            sources_list:insert(1, loc_link)
-            --table.insert(sources_list, 1, loc_link)
-            --table.insert(sources_list, 1, src)
-            qldebug("add_to_sources", "    ...first table insert")
-            disp = 1
-
-        else
-            for i = 1, #sources_list do
-                if pandoc.utils.stringify(sources_list[i]) == pandoc.utils.stringify(loc_link) then
-                    qldebug("add_to_sources", "    ...source already exists(" .. i .. ")")
-                    disp = i
-                    break
-
-                elseif pandoc.utils.stringify(sources_list[i]) >= pandoc.utils.stringify(rtn_str) then
-                    qldebug("add_to_sources", "    ...insert source(" .. i .. ")")
-                    sources_list:insert(i, loc_link)
-                    --table.insert(sources_list, i, loc_link)
-                    disp = i
-                    break
-
-                --else
-                --    qldebug("add_to_sources", "    ...CUR < EXIST(" .. i .. ")")
-
-                end
-
-            end
-
-        end
-
-        if disp == nil then
-            qldebug("add_to_sources", "    ...append source")
-            sources_list:insert(#sources_list + 1, loc_link)
-            --table.insert(sources_list, #sources_list + 1, loc_link)
-            disp = #sources_list
-
-        end
-
-    else
-        qldebug("add_to_sources", "    ...append source")
-        sources_list:insert(#sources_list + 1, loc_link)
-        --table.insert(sources_list, #sources_list + 1, loc_link)
-
-    end
-    
-end
-
-function add_to_sources(sources_list, src, name)
-    local loc_link = src -- pandoc.Link(pandoc.Str(src), src, "")
-    local loc_link_str = li_start .. pandoc.utils.stringify(loc_link) .. li_end
-    local loc_name_str = pandoc.utils.stringify(name)
-
-    qldebug("add_to_sources", "Add to sources: " .. dump(loc_link))
-    qldebug("add_to_sources", "Add to sources: " .. loc_link_str)
-
-    -- Build up the list of sources. These will be managed below under the Sources Block
-    if sources_sorted then
-        local disp = nil
-        local loc_sources_sort_list_i = ""
-        if #sources_list == 0 then
-            table.insert(sources_list, 1, li_start .. loc_link .. li_end)
-            table.insert(sources_sort_list, 1, loc_name_str)
-            --table.insert(sources_list, 1, src)
-            qldebug("add_to_sources", "    ...first table insert: " .. dump(loc_link))
-            disp = 1
-
-        else
-            for i = 1, #sources_list do
-                loc_sources_sort_list_i = pandoc.utils.stringify(sources_sort_list[i])
-                if loc_sources_sort_list_i == loc_name_str then
-                    qldebug("add_to_sources", "    ...source already exists(" .. i .. "): N:" .. loc_name_str .. ", LS:" .. loc_link_str)
-                    disp = i
-                    break
-
-                elseif loc_sources_sort_list_i > loc_name_str then
-                    qldebug("add_to_sources", "    ...insert source(" .. i .. "): N:" .. loc_name_str .. ", LS:" .. loc_link_str .. ", SL:" .. sources_list[i])
-                    table.insert(sources_list, i, li_start .. loc_link .. li_end)
-                    table.insert(sources_sort_list, i, loc_name_str)
-                    disp = i
-                    break
-
-                --else
-                --    qldebug("add_to_sources", "    ...CUR < EXIST(" .. i .. "): SL:" .. sources_list[i])
-
-                end
-
-            end
-
-        end
-
-        if disp == nil then
-            qldebug("add_to_sources", "    ...append source: N:" .. loc_name_str .. ", LS:" .. loc_link_str)
-            table.insert(sources_list, #sources_list + 1, li_start .. loc_link .. li_end)
-            table.insert(sources_sort_list, #sources_sort_list + 1, loc_name_str)
-            disp = #sources_list
-
-        end
-
-    else
-        qldebug("add_to_sources", "    ...append source: N:" .. loc_name_str .. ", LS:" .. loc_link_str)
-        table.insert(sources_list, #sources_list + 1, li_start .. loc_link .. li_end)
-        table.insert(sources_sort_list, #sources_sort_list + 1, loc_name_str)
-
-    end
-    
-end
-
-function link_to_artifact(el, artifact_type)
-    qldebug("link_to_artifact_style", "Check Span: ")
-    qldebug("link_to_artifact_style", "    ...content: " .. dump(el.content))
-    qldebug("link_to_artifact_style", "    ...attributes: " .. dump(el.attr))
-    -- qldebug("link_to_artifact_style", "    ...custom-style: " .. pandoc.utils.stringify(el_attr["custom-style"]))
-
-    if pandoc.utils.stringify(el.content) == "" then 
-        qldebug("link_to_artifact_style", "    ...empty content")
-        return el
-    end
-    
-    -- evidence_txt_orig contains the original text in the reference
-    -- evidence_txt contains the text in the reference up to the section
-    -- evidence_pg contains the section part of the reference
-    -- evidence contains the actual reference after making corrections
-
-    local evidence_txt_orig = pandoc.utils.stringify(el.content)
-    local evidence_txt = string.gsub(insert_zero(evidence_txt_orig), "–", "-")
-    local loc_output_format = output_format
-
-    extension = ".pdf"
-    evidence_pg = ""
-
-    -- If the evidence has a page number, and artifact_page is true, 
-    --     then construct the page number link
-    pat = " - Page "
-    idx = string.find(evidence_txt,pat,1,true)
-    if idx ~= nil then
-        if artifact_page then
-            evidence_pg = "#page=" .. string.sub(evidence_txt,idx + string.len(pat))
-        end
-
-        -- Remove the page number from the evidence name
-        evidence_txt = string.sub(evidence_txt, 1, idx - 1)
-
-    end
-
-    if artifact_type == "artifact" then
-        evidence = evidence_txt .. extension
-        sources_txt = evidence_txt
-    elseif artifact_type == "assessment" then
-        evidence = _G.unit_code .. link_to_artifact_assessment_sep .. evidence_txt .. link_to_artifact_assessment_suffix .. extension
-        sources_txt = _G.unit_code .. link_to_artifact_assessment_sep .. evidence_txt .. link_to_artifact_assessment_suffix
-    elseif artifact_type == "review" then
-        evidence = _G.unit_code .. link_to_artifact_review_sep .. evidence_txt .. link_to_artifact_review_suffix .. extension
-        sources_txt = _G.unit_code .. link_to_artifact_review_sep .. evidence_txt .. link_to_artifact_review_suffix
-    elseif artifact_type == "job" then
-        qldebug("link_to_artifact_style", "    [J]...evidence_txt: " .. evidence_txt)
-        if link_to_artifact_job_prefix ~= "" then
-            pref = link_to_artifact_job_prefix .. link_to_artifact_job_prefix_sep
-        else 
-            pref = ""
-        end
-        if link_to_artifact_job_suffix ~= "" then
-            suf = link_to_artifact_job_suffix_sep .. link_to_artifact_job_suffix
-        else
-            suf = ""
-        end
-        evidence = pref .. evidence_txt .. suf .. extension
-        sources_txt = evidence_txt
-    elseif artifact_type == "resume" then
-        qldebug("link_to_artifact_style", "    [R]...evidence_txt: " .. evidence_txt)
-        qldebug("link_to_artifact_style", "    [R]...evidence_txt: " .. dump(evidence_txt))
-        if link_to_artifact_resume_prefix ~= "" then
-            pref = link_to_artifact_resume_prefix .. link_to_artifact_resume_prefix_sep
-        else
-            pref = ""
-        end
-        if link_to_artifact_resume_suffix ~= "" then
-            suf = link_to_artifact_resume_suffix_sep .. link_to_artifact_resume_suffix
-        else
-            suf = ""
-        end
-        evidence = pref .. evidence_txt .. suf .. extension
-        sources_txt = evidence_txt
-    else
-        qlerror("link_to_artifact_style", "Unknown artifact type (" .. artifact_type .. ")")
-        return el
-    end
-    
-    qldebug("link_to_artifact_style", "    ...evidence: ET[" .. evidence_txt .. "] - E[" .. evidence .. "]  -  EP[" .. evidence_pg .. "]")
-
-    local dir_str = ""
-    qldebug("link_to_artifact_style", "    ...dir_str(0): " .. dir_str)
-    dir_str = root_dir .. "/".. sources_path
-    qldebug("link_to_artifact_style", "    ...dir_str(0.1): " .. dir_str)
-    if sources_path_sub ~= "" then
-        if replace_spaces then
-            dir_str = dir_str .. "/" .. sources_path_sub:gsub(" ", "-")
-        else
-            dir_str = dir_str .. "/" .. sources_path_sub
-        end
-    end
-    qldebug("link_to_artifact_style", "    ...dir_str(0.2): " .. dir_str)
-    dir_str = pandoc.path.normalize(  dir_str )
-    qldebug("link_to_artifact_style", "    ...dir_str(1): " .. dir_str)
-    dir_str = dir_str:gsub("\\","/")
-    qldebug("link_to_artifact_style", "    ...dir_str(2): " .. dir_str)
-
-    -- if sources_path_sub is in core_standards, then add the standards_core_suffix
-    if contains(core_standards, sources_path_sub) then
-        if sources_path_core_sub ~= "" then
-            if replace_spaces then
-                dir_str = dir_str .. standards_core_suffix:gsub(" ", "-")
-            else
-                dir_str = dir_str .. standards_core_suffix
-            end
-        end
-        qldebug("link_to_artifact_style", "    ...dir_str(0.3): " .. dir_str)
-        dir_str = pandoc.path.normalize(  dir_str )
-        qldebug("link_to_artifact_style", "    ...dir_str(3): " .. dir_str)
-        dir_str = dir_str:gsub("\\","/")
-        qldebug("link_to_artifact_style", "    ...dir_str(4): " .. dir_str)
-        if (not isdir(dir_str)) then
-           qlerror("link_to_artifact_style", "Directory not found (" .. dir_str .. ")")
-        end
-    end
-    files = pandoc.system.list_directory(dir_str)
-    local fn = nil
-    local loc_evidence = evidence 
-    if replace_spaces then
-        loc_evidence = loc_evidence:gsub(" ", "-")
-        qldebug("link_to_artifact_style", "loc_evidence: " .. loc_evidence)
-    end
-    for _, file in ipairs(files) do 
-        qldebug("link_to_artifact_style:evidence_search", "    ...dir: " .. file)
-        if pandoc.utils.stringify(loc_evidence) == pandoc.utils.stringify(file) then 
-            fn = file 
-            qldebug("link_to_artifact_style:evidence_search", "    ...dir(fn): " .. loc_evidence)
-
-        else
-            qldebug("link_to_artifact_style:evidence_search", "    ...Not it - file: " .. file)
-
-        end
-    end
-    if fn == nil then
-        qlerror("link_to_artifact_style", "Evidence file not found (" .. chapter_heading .. " - " .. loc_evidence .. ")")
-    end
-
-    qldebug("link_to_artifact_style", "    ...evidence: " .. evidence_txt .. " - " .. loc_evidence .. "  -  " .. evidence_pg)
-    if sources_as_filename then
-        content = loc_evidence
-    else
-        content = sources_txt
-    end
-
-    qldebug("link_to_artifact_style", "    ...content: " .. content)
-    src_path = sources_path .. "/"
-    qldebug("link_to_artifact_style", "    ...src_path: " .. src_path) 
-    if sources_path_sub ~= "" then
-        src_path = src_path .. sources_path_sub 
-        qldebug("link_to_artifact_style", "    ...src_path (1): " .. src_path) 
-    end
-    if contains(core_standards, sources_path_sub) then
-        src_path = src_path .. standards_core_suffix
-        qldebug("link_to_artifact_style", "    ...src_path (2): " .. src_path) 
-    end
-    src_path = src_path:gsub(" ", "-")
-    if loc_output_format == "pdf" then
-        src_path = site_indirect .. site_path .. "/" .. src_path  .. "/"
-        qldebug("link_to_artifact_style", "    ...src_path (3): " .. src_path) 
-        loc_output_format = "latex"
-    end
-    src_path = src_path .. "/"
-    src_path = pandoc.path.normalize(  src_path )
-    src_path = src_path:gsub("\\","/")
-    if loc_output_format == "html" then
-        src_path = "../" .. src_path
-    end
-    qldebug("link_to_artifact_style", "    ...src_path (4): " .. src_path) 
-    rtn_str = make_link(src_path, loc_evidence, evidence_pg, evidence_txt)
-    rtn_str_srcs = make_link(src_path, loc_evidence, evidence_pg, content)
-
-    if loc_output_format == "latex" then
-        rtn_str = rtn_str:gsub("_","\\_")
-        rtn_str_srcs = rtn_str_srcs:gsub("_","\\_")
-    end
-
-    qldebug("link_to_artifact_style", "    ...rtn_str: " .. dump(rtn_str))
-    qldebug("link_to_artifact_style", "    ...rtn_str_srcs: " .. dump(rtn_str_srcs))
-
-    -- Add the evidence to the sources list
-    add_to_sources(sources_list, rtn_str_srcs, content)
-    --add_to_sources2(sources_list, content, src_path, evidence)
-    qldebug("link_to_artifact_style:sources_list", "sources_list(" .. #sources_list .. "): " .. dump(sources_list))
-
-    return pandoc.Span(pandoc.RawInline(loc_output_format, rtn_str))
-end
-
-function link_to_standard(el)
-    local loc_standards_path = standards_path:gsub("\\","/") .. "/"
-
-    -- evidence_txt_orig contains the original text in the reference
-    -- evidence_txt contains the text in the reference up to the section
-    -- evidence_pg contains the section part of the reference
-    -- evidence contains the actual reference after making corrections
-
-    local evidence_txt_orig = pandoc.utils.stringify(el.content)
-    qldebug("link_standard_style", "    ...evidence_txt_orig: [" .. evidence_txt_orig .."]" )
-
-    -- Replace the long dash from Word with a regular dash
-    local evidence_txt = string.gsub(evidence_txt_orig, "–", "-")
-    local evidence = ""
-    local evidence_sec = ""
-    local loc_chapter_heading_attr = ""
-    local loc_output_format = output_format
-    local loc_section_ref = ""
-
-    -- Remove leading zeros in evidence text - that is, Standard 05.4 should become Standard 5.4
-    evidence_txt = evidence_txt:gsub("Standard 0", "Standard ")
-    qldebug("link_standard_style", "    ...evidence_txt: [" .. evidence_txt .."]" )
-
-    pat = " - Section: "
-    idx = string.find(evidence_txt,pat,1,true)
-    if idx ~= nil then
-        -- Sections are lowercase and use dashes for spaces ((.-)) in Quarto with no leading (^%s*) and trailing blanks (%s*$)
-        evidence_sec = string.lower(string.sub(evidence_txt,idx + string.len(pat)))
-        evidence_sec = string.gsub(evidence_sec:match("^%s*(.-)%s*$"), " ", "-")
-    
-        evidence_txt = string.sub(evidence_txt, 1, idx - 1)
-    end
-
-    evidence_txt_with_zero = insert_zero("Standard ", evidence_txt)
-
-    qldebug("link_standard_style", "    ...evidence: ET[" .. evidence_txt .. "] - ETwZ[" .. evidence_txt_with_zero .. "] - E[" .. evidence .. "]  -  ES[" .. evidence_sec .. "]")
-
-    loc_chapter_heading_attr = string.lower(evidence_txt:gsub(" ","-"))
-    qldebug("link_standard_style", "    ...loc_chapter_heading_attr: [" .. loc_chapter_heading_attr .."]" )
-
-    if output_format == "html" then 
-
-        evidence = evidence_txt_with_zero
-        if replace_spaces then
-            evidence = evidence:gsub(" ", "-")
-        end
-
-        -- Convert the path to contain only /. 
-        qpd = quarto.project.directory:gsub("\\","/")
-        local usedir = (qpd .. "/" .. loc_standards_path .. "/"):gsub("\\","/"):gsub("//","/")
-        qldebug("link_standard_style", "    ...quarto.project.directory: " .. qpd )
-        qldebug("link_standard_style", "    ...loc_standards_path(1): [" .. loc_standards_path .."]" )
-
-        -- If processing a Standard file, then set loc_standards_path to ""
-        -- This is because Requirements.qmd is in the root folder and needs to redirect to the standards folder
-        --    while a standard only needs to refer to the same folder.
-        if chapter_heading_attr ~= "" then
-            qldebug("link_standard_style", "    ...processing a standard" ) 
-            loc_standards_path = ""
-        end
-
-        qldebug("link_standard_style", "    ...loc_standards_path(2): [" .. loc_standards_path .."]" )
-
-        -- Check for existence of referenced standards file in the loc_standards_path directory.
-        --files = pandoc.system.list_directory(quarto.project.directory .. "/" .. standards_path)
-        qldebug("link_standard_style", "    ...searching folder: " .. usedir)
-        files = pandoc.system.list_directory(usedir)
-        local fn = nil
-
-        local loc_standards_core_suffix = standards_core_suffix
-        if replace_spaces then
-            loc_standards_core_suffix = loc_standards_core_suffix:gsub(" ", "-")
-        end
-        qldebug("link_standard_style", "    ...Looking for standard file: [" .. evidence .. ".qmd]  -  [" .. evidence .. loc_standards_core_suffix .. ".qmd]")
-
-        for _, file in ipairs(files) do 
-            qldebug("link_standard_style:evidence_search", "    ...file: [" .. file .. "]")
-            if (evidence .. ".qmd" == file) or (evidence .. loc_standards_core_suffix .. ".qmd" == file) then 
-                fn = file 
-                qldebug("link_standard_style:evidence_search", "    ...fn: [" .. fn .. "]")
-                break
-
-            else
-                qldebug("link_standard_style:evidence_search", "    ...Not it - file: [" .. file .. "]")
-
-            end
-
-        end
-
-        if fn == nil then
-            qlerror("link_standard_style", "Standard file not found (" .. chapter_heading .. " - " .. evidence .. ")")
-        else
-            evidence = fn
-            -- remove .qmd suffix
-            evidence = string.sub(evidence, 1, #evidence - 4)
-            qldebug("link_standard_style", "    ...Found evidence file [" .. evidence .. "]")
-
-        end
-
-        if evidence_sec ~= "" then
-            loc_section_ref = "#" .. evidence_txt:lower() .. "--" .. evidence_sec
-            loc_section_ref = loc_section_ref:gsub(" ", "-")
-        end
-
-        evidence = evidence .. ".html"
-        rtn_str = make_link(loc_standards_path, evidence, loc_section_ref, evidence_txt, true)
-
-    elseif output_format == "pdf" or output_format == "latex" then
-        loc_output_format = "latex"
-        if evidence_sec ~= "" then
-            loc_chapter_heading_attr = loc_chapter_heading_attr .. "--" .. evidence_sec
-            loc_chapter_heading_attr = loc_chapter_heading_attr:gsub(" ", "-")
-        end
-        --rtn_str = make_link("", loc_chapter_heading_attr, "", evidence_txt)
-        rtn_str = "\\hyperref[" .. loc_chapter_heading_attr .. "]{" .. evidence_txt .. "}"
-        
-    else -- native
-        rtn_str = "[" .. evidence_txt .. "](" .. loc_chapter_heading_attr .. ")"
-    end
-
-    qldebug("link_standard_style", "    ...rtn_str: " .. dump(rtn_str))
-    --return pandoc.RawInline(output_format, rtn_str)
-    return pandoc.Span(pandoc.RawInline(loc_output_format, rtn_str))
-
-end
-
-local filter = {
-    traverse = 'topdown',
-
-    Meta = function(m)
-        if quarto.doc.is_format("html") then
-            li_start = sources_html_start
-            li_end = sources_html_end
-            li_open = sources_html_open
-            li_close = sources_html_close
-            output_format = "html"
-            qldebug("META", "Check Meta - html")
-        elseif quarto.doc.is_format("pdf") then
-            li_start = sources_pdf_start
-            li_end = sources_pdf_end
-            li_open = sources_pdf_open
-            li_close = sources_pdf_close
-            output_format = "pdf"
-            qldebug("META", "Check Meta - pdf")
-        else
-            qldebug("META", "Check Meta - unknown")
-        end        
-
-        -- qldebug("META", "Check Meta: " .. dump(m))
-        local accreditation_meta = ensure_list(m[yaml_tagname]):map(to_named_object)
-
-        root_dir = quarto.project.directory
-        file_being_processed = pandoc.path.filename(quarto.doc.input_file)
-        --qldebug("META", "File Details - input_file            : " .. quarto.doc.input_file)
-        qldebug("META", "File Details - file_being_processed    : " .. file_being_processed)
-        qldebug("META", "File Details - root_dir                : " .. root_dir)
-        --qldebug("META", "File Details - quarto.project.offset   : " .. quarto.project.offset)
-        --qldebug("META", "File Details - quarto.project.directory: " .. quarto.project.directory)
-        
-        sources_path_sub, _ = pandoc.path.split_extension(pandoc.path.filename(quarto.doc.input_file))
-        qldebug("META", "Check Meta - fn (sources_path_sub): " .. sources_path_sub)
-
-        for _, sub_attr in ipairs(accreditation_meta) do 
-            qldebug("META", "Check Meta - sources name: " .. dump(sub_attr))
-
-            -- Handle the non-specific YAML attributes first
-            if sub_attr.id == "target" then
-                artifact_target = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - target: " .. artifact_target)
-
-            elseif sub_attr.id == "page" then
-                artifact_page = pandoc.utils.stringify(sub_attr.name) == "true"
-                qldebug("META", "Check Meta - page: " .. pandoc.utils.stringify(artifact_page))
-
-            elseif sub_attr.id == "qep_part_content" then
-                qep_part_content = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - qep_part_content: " .. qep_part_content)
-
-            elseif sub_attr.id == "qep_part_number" then
-                qep_part_number = math.floor(tonumber(pandoc.utils.stringify(sub_attr.name)) or error("Could not cast '" .. tostring(pandoc.utils.stringify(sub_attr.name)) .. "' to number.'"))
-                qldebug("META", "Check Meta - qep_part_number: " .. qep_part_number)
-
-            elseif sub_attr.id == "judgment_style" then
-                judgment_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - judgment_style style: " .. judgment_style)
-
-            -- Handle SOURCES YAML attributes
-            elseif sub_attr.id == "sources_style" then
-                sources_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_style: " .. sources_style)
-
-            elseif sub_attr.id == "sources_header" then
-                sources_header = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_header: " .. sources_header)
-
-            elseif sub_attr.id == "sources_path" then
-                sources_path = pandoc.path.make_relative(pandoc.utils.stringify(sub_attr.name), quarto.doc.input_file)
-                qldebug("META", "Check Meta - sources_path: " .. sources_path)
-
-            elseif sub_attr.id == "sources_path_sub" then
-                sources_path_sub = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_path_sub: " .. sources_path_sub)
-
-            elseif sub_attr.id == "sources_sorted" then
-                sources_sorted = (pandoc.utils.stringify(sub_attr.name) == "true")
-                qldebug("META", "Check Meta - sources_sorted: " .. pandoc.utils.stringify(sources_sorted))
-
-            elseif sub_attr.id == "sources_as_filename" then
-                sources_as_filename = (pandoc.utils.stringify(sub_attr.name) == "true")
-                qldebug("META", "Check Meta - sources_as_filename: " .. pandoc.utils.stringify(sources_as_filename))
-
-            -- Handle LINK YAML attributes
-            elseif sub_attr.id == "link_to_artifact_style" then
-                link_to_artifact_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_style: " .. link_to_artifact_style)
-
-            elseif sub_attr.id == "link_standard_style" then
-                link_standard_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_standard_style: " .. link_standard_style)
-
-            elseif sub_attr.id == "unitcode_style" then
-                unitcode_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - unitcode_style: " .. unitcode_style)
-
-            elseif sub_attr.id == "link_to_artifact_assessment_style" then
-                link_to_artifact_assessment_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_assessment_style: " .. link_to_artifact_assessment_style)
-
-            elseif sub_attr.id == "link_to_artifact_assessment_sep" then
-                link_to_artifact_assessment_sep = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_assessment_sep: " .. link_to_artifact_assessment_sep)
-
-            elseif sub_attr.id == "link_to_artifact_assessment_suffix" then
-                link_to_artifact_assessment_suffix = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_assessment_suffix: " .. link_to_artifact_assessment_suffix)
-
-            elseif sub_attr.id == "link_to_artifact_review_style" then
-                link_to_artifact_review_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_review_style: " .. link_to_artifact_review_style)
-
-            elseif sub_attr.id == "link_to_artifact_review_sep" then
-                link_to_artifact_review_sep = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_review_sep: " .. link_to_artifact_review_sep)
-
-            elseif sub_attr.id == "link_to_artifact_review_suffix" then
-                link_to_artifact_review_suffix = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_review_suffix: " .. link_to_artifact_review_suffix)
-
-            elseif sub_attr.id == "standards_path" then
-                standards_path = pandoc.path.make_relative(pandoc.utils.stringify(sub_attr.name), quarto.doc.input_file)
-                qldebug("META", "Check Meta - standards_path: " .. standards_path)
-
-            elseif sub_attr.id == "standards_target" then
-                standards_target = (pandoc.utils.stringify(sub_attr.name) == "true")
-                qldebug("META", "Check Meta - standards_target: " .. pandoc.utils.stringify(standards_target))
-
-            elseif sub_attr.id == "standards_core_suffix" then
-                standards_core_suffix = pandoc.utils.stringify(sub_attr.name)
-                standards_core_suffix = standards_core_suffix:gsub("{(.+)}", "%1")
-                qldebug("META", "Check Meta - standards_core_suffix: " .. standards_core_suffix)
-            
-            -- Handle assessment and review path
-            elseif sub_attr.id == "sources_path" then
-                sources_path = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_path: " .. sources_path)
-
-            -- Handle JUDGMENT YAML attributes
-            elseif sub_attr.id == "judgment_style" then
-                judgment_style = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - judgment_style: " .. judgment_style)
-
-            elseif sub_attr.id == "link_to_artifact_job_prefix" then
-                link_to_artifact_job_prefix = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_job_prefix: " .. link_to_artifact_job_prefix)
-
-            elseif sub_attr.id == "link_to_artifact_job_prefix_sep" then             
-                link_to_artifact_job_prefix_sep = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_job_prefix_sep: " .. link_to_artifact_job_prefix_sep)
-
-            elseif sub_attr.id == "link_to_artifact_job_suffix" then
-                link_to_artifact_job_suffix = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_job_suffix: " .. link_to_artifact_job_suffix)
-
-            elseif sub_attr.id == "link_to_artifact_job_suffix_sep" then
-                link_to_artifact_job_suffix_sep = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_job_suffix_sep: " .. link_to_artifact_job_suffix_sep)
-
-            elseif sub_attr.id == "link_to_artifact_resume_prefix" then
-                link_to_artifact_resume_prefix = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_resume_prefix: " .. link_to_artifact_resume_prefix)
-
-            elseif sub_attr.id == "link_to_artifact_resume_prefix_sep" then
-                link_to_artifact_resume_prefix_sep = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_resume_prefix_sep: " .. link_to_artifact_resume_prefix_sep)
-
-            elseif sub_attr.id == "link_to_artifact_resume_suffix" then
-                link_to_artifact_resume_suffix = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_resume_suffix: " .. link_to_artifact_resume_suffix)
-
-            elseif sub_attr.id == "link_to_artifact_resume_suffix_sep" then
-                link_to_artifact_resume_suffix_sep = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - link_to_artifact_resume_suffix_sep: " .. link_to_artifact_resume_suffix_sep)
-
-                --hyperlink_evidence_path
-            elseif sub_attr.id == "hyperlink_evidence_path" then
-                hyperlink_evidence_path = pandoc.utils.stringify(sub_attr.name):lower()
-                --hyperlink_evidence_path = hyperlink_evidence_path:lower()
-                qldebug("META", "Check Meta - hyperlink_evidence_path: " .. hyperlink_evidence_path)
-
-            elseif sub_attr.id == "replace_spaces" then
-                replace_spaces = (pandoc.utils.stringify(sub_attr.name) == "true")
-                qldebug("META", "Check Meta - replace_spaces: " .. pandoc.utils.stringify(replace_spaces))
-                
-            elseif sub_attr.id == "sources_html_open" then
-                sources_html_open = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_html_open: " .. sources_html_open)
-                
-            elseif sub_attr.id == "sources_html_start" then
-                sources_html_start = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_html_start: " .. sources_html_start)
-                
-            elseif sub_attr.id == "sources_html_end" then
-                sources_html_end = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_html_end: " .. sources_html_end)
-                
-            elseif sub_attr.id == "sources_html_close" then
-                sources_html_close = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_html_close: " .. sources_html_close)
-                
-            elseif sub_attr.id == "sources_pdf_open" then
-                sources_pdf_open = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_pdf_open: " .. sources_pdf_open)
-                
-            elseif sub_attr.id == "sources_pdf_start" then
-                sources_pdf_start = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_pdf_start: " .. sources_pdf_start)
-                
-            elseif sub_attr.id == "sources_pdf_end" then
-                sources_pdf_end = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_pdf_end: " .. sources_pdf_end)
-                
-            elseif sub_attr.id == "sources_pdf_close" then
-                sources_pdf_close = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - sources_pdf_close: " .. sources_pdf_close)
-
-            elseif sub_attr.id == "debug_lua" then
-                debug = pandoc.utils.stringify(sub_attr.name)
-                qldebug("META", "Check Meta - debug_lua: " .. debug)
-
-            elseif sub_attr.id == "trace_options" then
-                qldebug("META", "Check Meta - trace_options: Would love to include these but need to figure out how to pass a table from the YAML to the Lua filter")
-                
-            end
-        end
-
-        if artifact_page then
-            pandoc.system.make_directory(site_path .. "/" .. sources_path .. "/" .. sources_path_sub, true)
-        end
-
-        return m
-    end,
-
-    Header = function(el)
-
-        if (el.level == 1) then
-            el_content = pandoc.utils.stringify(el.content)
-            qldebug("HEADER 1", "    ...content: " .. el_content)
-
-            -- If el_content starts with "Standard ", then it is a standard
-            if string.find(el_content, "Standard ", 1, true) then
-                qldebug("HEADER 1", "    ...Standard")
-                qldebug("HEADER 1", "    ...attr: " .. dump(el.attr))
-                el_content_zero = insert_zero("Standard ", el_content)
-                qldebug("HEADER 1", "    ...content_zero: " .. el_content_zero)
-                chapter_heading = el_content
-                chapter_heading_zero = el_content_zero
-                chapter_heading_attr = string.lower(chapter_heading_zero:gsub(" ", "-"))
-                chapter_heading_attr = string.gsub(chapter_heading_attr, "-0", "-")
-
-                file_being_processed = el_content_zero .. ".qmd"
-                sources_path_sub = el_content_zero
-                sources_path_core_sub = el_content_zero .. standards_core_suffix
-            else
-                qldebug("HEADER 1", "Not a Standard Header")
-                el_content_zero = ""
-                chapter_heading = ""
-                chapter_heading_zero = ""
-                chapter_heading_attr = ""
-
-                file_being_processed = ""
-                sources_path_sub = ""
-                sources_path_core_sub = ""
-            end
-
-            sources_list = pandoc.List()
-            sources_sort_list = pandoc.List()
-
-            if output_format == "pdf" or output_format == "latex" then
-                qldebug("HEADER 1", "    ...Processing latex")
-                -- Need to inject the setcounter command here if the header is for the QEP
-                if el_content == qep_part_content then
-                    qldebug("HEADER 1", "    ...QEP setcounter")
-                    -- local el_content_tbl = el.content
-                    -- table.insert(el_content_tbl, 1, pandoc.RawInline("latex", "\\setcounter{part}{4} % From Lua\n"))
-                    -- qldebug("HEADER 1", "    ...el_content_tbl : " .. dump(el_content_tbl))
-
-                    el = pandoc.RawInline("latex", "\\setcounter{part}{" .. qep_part_number -1 .. "} % From Lua\n\\part{" .. qep_part_content .. "}")
-                end
-            end
-
-            qldebug("HEADER 1", "    ...file_being_processed  : " .. file_being_processed)
-            qldebug("HEADER 1", "    ...fn (sources_path_sub) : " .. sources_path_sub)
-            qldebug("HEADER 1", "    ...chapter_heading_zero  : " .. chapter_heading_zero)
-            qldebug("HEADER 1", "    ...chapter_heading_attr  : " .. chapter_heading_attr)
-
-            qldebug("HEADER 1", "    ...el (return)  : " .. dump(el))
-
-            return el
-
-        elseif (el.level == 2 or el.level == 3) then 
-            el_content = pandoc.utils.stringify(el.content)
-
-            -- If chapter_heading is not blank, then we are processing a standard
-            -- If so, make all the level 2 links have a reference target include the standard #
-            if chapter_heading ~="" then
-                qldebug("HEADER 2", "    ...Level 2 in Standard")
-                qldebug("HEADER 2", "    ...attr: " .. dump(el.attr))
-
-                if chapter_heading_attr ~= "" then
-                    el.identifier = chapter_heading_attr .. "--" .. el.identifier
-                    -- remove from el.identifier the - followed by a number that is appended to the identifier
-                    el.identifier = string.gsub(el.identifier, "-%d+$", "")
-                    qldebug("HEADER 2", "    ...el.identifier: " .. el.identifier)
-                end
-                return el
-            end 
-        end
-        return el
-    end,
-
-    Image = function(el)
-        qldebug("IMAGE", "    ...el: " .. dump(el))
-        qldebug("IMAGE", "    ...root_dir: " .. root_dir)
-        qldebug("IMAGE", "    ...el.src(1): " .. el.src)
-        -- replace the '.' with the root_dir
-        el.src = pandoc.path.normalize( root_dir .. "/" .. el.src )
-        -- remove standards_path from the el.src
-        el.src = string.gsub(el.src, standards_path, "")
-        qldebug("IMAGE", "    ...el.src(2): " .. el.src)
-        return el
-    end,
-
-    Link = function(el)
-        el_attr = el.attributes 
-        el_content = el.content
-        el_target = el.target
-        --el_title = el.title
-        --el_attributes = el.attributes
-        qldebug("LINK", "    ...metatype: " .. metatype(el_content))
-        qldebug("LINK", pandoc.utils.stringify(el.content) .. "  -  " .. dump(el_attr) )
-        qldebug("LINK", "    ...el_target: " .. el_target)
-        qldebug("LINK", "    ...el_content: " .. dump(el_content))
-        --qldebug("LINK", "    ...el_title: " .. el_title)
-        --qldebug("LINK", "    ...el_attributes: " .. dump(el_attributes))
-
-        if el.content[1].tag == "Span" and el.content[1].attributes["custom-style"] == "Hyperlink" then
-            qldebug("LINK", "    ...Hyperlink: " .. dump(el.content[1].attributes))
-            qldebug("LINK", "    ...hyperlink_evidence_path: " .. hyperlink_evidence_path)
-
-            -- First, find the hyperlink_evidence_path in the target. 
-            -- NOTE: It may appear there more than once -- we want the first one.
-            -- NOTE: The search is case-insensitive, so convert everything to lower case first.
-            idx, endpos = (el_target:lower()):find(hyperlink_evidence_path:lower(), 1, true)
-            if idx ~= nil then
-                qldebug("LINK", "    ...idx: " .. idx .. "  -  " .. endpos)
-                --el_target = string.sub(el_target, 1, idx - 1)
-                --el_target_part1 = el_target:sub(1, idx - 1)
-                el_target = el_target:sub(endpos + 1, el_target:len())
-            else
-                qlerror("LINK", "Hyperlink Evidence Path not found in target (" .. chapter_heading .. " - " .. pandoc.utils.stringify(el.content) .. " -- " .. el_target .. ")")
-            end
-            qldebug("LINK", "    ...el_target(1): " .. el_target)
-
-            -- el_target should start with the folder where the artifact lives
-            -- It is optionally followed by a question mark or an ampersand and other stuff -- remove that
-            idx, endpos = el_target:find("?", 1, true)
-            if idx ~= nil then
-                qldebug("LINK", "    ...idx: " .. idx .. "  -  " .. endpos)
-                el_target = el_target:sub(1, idx - 1)
-            end
-            qldebug("LINK", "    ...el_target(2): " .. el_target)
-            idx, endpos = el_target:find("&", 1, true)
-            if idx ~= nil then
-                qldebug("LINK", "    ...idx: " .. idx .. "  -  " .. endpos)
-                el_target = el_target:sub(1, idx - 1)
-            end
-
-            qldebug("LINK", "    ...el_target(3): " .. el_target)
-            -- If replace_spaces is true, then replace spaces with -
-            -- first, save el_target for later use
-            el_target_content = el_target
-            if replace_spaces then
-                el_target = el_target:gsub(" ", "-")
-                el_target = el_target:gsub("%%20", "-")
-            end
-            qldebug("LINK", "    ...el_target(4): " .. el_target)
-
-            -- Use the raw target to make a link for Sources
-
-            -- Now fix the target to include the sources path
-            qldebug("LINK", "    ...sources_path - sub: " .. sources_path .. "  -  " .. sources_path_sub)
-            el_target = sources_path .. "/" .. el_target
-
-            if output_format == "html" then
-                el_target = "../" .. el_target
-            elseif output_format == "pdf" then
-                el_target = site_indirect .. site_path .. "/" .. el_target
-            end
-            el_target = el_target:gsub("//", "/")
-            qldebug("LINK", "    ...el_target(5): " .. el_target)
-        
-            if sources_as_filename then
-                content = el_target_content:match("/([^/]+)$")
-            else
-                content = pandoc.utils.stringify(el.content)
-            end
-            qldebug("LINK", "    ...content: " .. content)
-            idx, endpos = content:find(".pdf", 1, true)
-            if idx ~= nil then
-                qldebug("LINK", "    ...idx: " .. idx .. "  -  " .. endpos)
-                content = content:sub(1, idx - 1)
-            end
-
-            rtn_str = make_link("", el_target, "", content)
-            -- rtn_str = make_link(sources_path .. "/", el.target, "", content)
-
-            if output_format == "pdf" or output_format == "latex" then
-                rtn_str = rtn_str:gsub("_","\\_")
-            end
-            --rtn_str = "[" .. pandoc.utils.stringify(el.content) .. "](" .. el.target .. ")"
-            qldebug("LINK", "rtn_str: " .. dump(rtn_str))
-            add_to_sources(sources_list, rtn_str, content)
-
-            -- Now, save the new target
-            el.target = el_target
-
-            --return pandoc.Span(pandoc.RawInline(output_format, rtn_str), pandoc.Attr("",{},{{"custom-style","Hyperlink"}}))
-            return el
-        end
-
-    end,
-
-    Span = function(el)
-
-        el_attr = el.attributes 
-
-        qldebug("SPAN", pandoc.utils.stringify(el.content) .. "  -  " .. dump(el_attr) )
-
-        -- The tables that pandoc generates from the Docx to Md conversion use the data-custom-style attribute
-        --    instead of the custom-style attribute. This is a workaround to handle that.
-        if has_attr(el_attr, "custom-style") or has_attr(el_attr, "data-custom-style") then
-
-            if has_attr(el_attr, "custom-style") then
-                custom_style = pandoc.utils.stringify(el_attr["custom-style"])
-            else
-                custom_style = pandoc.utils.stringify(el_attr["data-custom-style"])
-            end
-
-            --- Handle Unit Code Style
-            --- This captures the unit code for later use
-            if custom_style == unitcode_style then
-                -- Save the unit code for later use
-                _G.unit_code = pandoc.utils.stringify(el.content)
-                -- Check for preceeding and trailing square brackets and remove them
-                if string.sub(_G.unit_code, 1, 1) == "[" then
-                    _G.unit_code = string.sub(_G.unit_code, 2, #_G.unit_code - 1)
-                end
-                qldebug("unitcode_style", "    ...unit_code: " .. _G.unit_code)
-                return pandoc.Span(pandoc.RawInline(output_format,""))
-        
-            --- Handle LINKs to artifacts
-            elseif custom_style == link_to_artifact_style then
-                qldebug("link_to_artifact_style", "Link to Artifact")
-                return link_to_artifact(el, "artifact")
-
-            elseif custom_style == (link_to_artifact_style .. " - " .. link_to_artifact_assessment_style) then
-                qldebug("link_to_artifact_style", "    ...unit_code: " .. _G.unit_code .. "  [A] -  " .. pandoc.utils.stringify(el.content))
-                return link_to_artifact(el, "assessment")
-
-            elseif custom_style == (link_to_artifact_style .. " - " .. link_to_artifact_review_style) then
-                qldebug("link_to_artifact_style", "    ...unit_code: " .. _G.unit_code .. "  [R] -  " .. pandoc.utils.stringify(el.content))
-                return link_to_artifact(el, "review")
-
-            elseif custom_style == (link_to_artifact_style .. " - " .. link_to_artifact_job_prefix) then
-                qldebug("link_to_artifact_style", " [J] -  " .. pandoc.utils.stringify(el.content))
-                return link_to_artifact(el, "job")
-
-            elseif custom_style == (link_to_artifact_style .. " - " .. link_to_artifact_resume_prefix) then
-                qldebug("link_to_artifact_style", " [R] -  " .. pandoc.utils.stringify(el.content))
-                return link_to_artifact(el, "resume")
-
-                --- Handle LINKs to standards
-            elseif custom_style == link_standard_style then
-                qldebug("link_standard_style", "Link to Standards")
-                return link_to_standard(el)
-
-            --- Handle SOURCES Style
-            elseif custom_style == sources_style then
-                qldebug("sources_block", "Sources Block")
-                qldebug("sources_block", "    ...el: " .. dump(el))
-
-                if #sources_list == 0 then
-                    qldebug("sources_block", "    ...sources_list is empty")
-                    return pandoc.Span("No sources found.")
-                end
-                local loc_source = pandoc.utils.stringify(sources_list)
-                local loc_output_format = output_format
-                local bl = li_open .. loc_source .. li_close
-                qldebug("sources_block", "    ...bl: " .. dump(bl))
-
-                if output_format == "pdf" or output_format == "latex" then
-                    loc_output_format = "latex"
-                else
-                    loc_output_format = output_format
-                end
-
-                return pandoc.RawInline(loc_output_format, bl)
-
-            else
-                qldebug("SPAN", "    ...custom-style: " .. custom_style)
-                return el
-            end    
-        end
-
-        return el
-    end
-
+--[[
+accreditation.lua: Quarto filter for accreditation compliance reports.
+
+Word documents are converted to Markdown by ConvertFrom-Docx-To-Md.ps1 with pandoc's
+docx+styles reader, so Word paragraph and character styles arrive here as
+custom-style attributes. This filter turns those styles into links and lists:
+
+  Link to Artifact (and its Assessment, Review, Job Description, Resume variants)
+      -> a link to the evidence PDF, also added to the standard's Sources list
+  Link to Standard -> a link to another standard (or a section of one)
+  Unit Code        -> remembered for Assessment and Review artifact names, then removed
+  Sources          -> the numbered list of every evidence file linked in the standard
+  Hyperlink        -> a Word hyperlink to the evidence store, rewritten to the local copy
+
+It also makes the output more accessible:
+  - images get alt text from their Word description (fig-alt), or a warning if they have none
+  - links that open a new tab say so to screen readers (HTML)
+  - checked and unchecked boxes get spoken labels (HTML)
+
+Output is built as pandoc elements rather than raw HTML or LaTeX, so pandoc handles
+escaping and the same code serves HTML, Typst, and LaTeX.
+
+Options go under `accreditation:` in _quarto.yml, as a map or as a list of one-key maps.
+]]
+
+local EXT = "accreditation"
+
+----------------------------------------------------------------------------
+-- Options
+----------------------------------------------------------------------------
+
+local opt = {
+    -- Links to artifacts open in this target in HTML ("_blank" = new tab).
+    target = "_blank",
+    -- Add #page=N to artifact links when the text ends with " - Page N".
+    page = false,
+    -- JSON file with the standards and core requirements for this edition of the Principles.
+    principles_file = "principles/reaffirmation.json",
+
+    sources_style = "Sources",
+    sources_path = "documents",
+    sources_sorted = true,
+    sources_as_filename = false,
+
+    standards_path = "requirements",
+    -- Suffix on file and folder names of core requirements, e.g. " (CR)".
+    standards_core_suffix = "",
+
+    link_to_artifact_style = "Link to Artifact",
+    link_standard_style = "Link to Standard",
+    -- Character styles for job descriptions and resumes. The older names
+    -- "Link to Artifact - Job Description" and "Link to Artifact - Resume" also work.
+    link_to_job_style = "Link to Job Description",
+    link_to_resume_style = "Link to Resume",
+    unitcode_style = "Unit Code",
+
+    link_to_artifact_assessment_style = "Assessment",
+    link_to_artifact_assessment_sep = "_",
+    link_to_artifact_assessment_suffix = "",
+
+    link_to_artifact_review_style = "Review",
+    link_to_artifact_review_sep = "_",
+    link_to_artifact_review_suffix = "_PR",
+
+    link_to_artifact_job_prefix = "Job Description",
+    link_to_artifact_job_prefix_sep = " - ",
+    link_to_artifact_job_suffix = "",
+    link_to_artifact_job_suffix_sep = "",
+
+    link_to_artifact_resume_prefix = "Resume",
+    link_to_artifact_resume_prefix_sep = " - ",
+    link_to_artifact_resume_suffix = "",
+    link_to_artifact_resume_suffix_sep = "",
+
+    -- Part of a Word hyperlink's URL that comes just before the evidence path.
+    hyperlink_evidence_path = "",
+    -- Replace spaces (and %20) in artifact paths with dashes.
+    replace_spaces = true,
+
+    -- Folder (relative to the PDF) that holds the website, used for evidence links in the PDF.
+    site_path = "_site",
+
+    -- Spoken after links that open a new tab (HTML only). Set to "" to turn off.
+    new_tab_note = " (opens in a new tab)",
+
+    -- LaTeX only: the part number to give the QEP.
+    qep_part_content = "QEP",
+    qep_part_number = 99,
+
+    -- "debug" logs every trace category; otherwise only those in trace_options.
+    debug_lua = "",
+    trace_options = {},
 }
 
-return {filter}
+-- Older option names that still work.
+local aliases = {
+    link_artifact_style = "link_to_artifact_style",
+}
+
+-- Options from earlier versions that no longer do anything (the Sources list is now
+-- a real list in every format). Accepted without a warning so old configs still render.
+local retired = {
+    sources_header = true, standards_target = true, judgment_style = true,
+    sources_html_open = true, sources_html_start = true, sources_html_end = true, sources_html_close = true,
+    sources_pdf_open = true, sources_pdf_start = true, sources_pdf_end = true, sources_pdf_close = true,
+    name = true,
+}
+
+----------------------------------------------------------------------------
+-- State for the document being rendered
+----------------------------------------------------------------------------
+
+local fmt = "other"          -- "html", "typst", "latex", or "other"
+local project_dir = "."
+local input_dir = "."
+local to_root = "."           -- relative path from the input file's folder to the project folder
+
+local core_standards = {}     -- set of "Standard 06.1" style names
+local trace_set = {}
+local trace_all = false
+
+-- The standard (level-1 heading) currently being processed.
+local chapter = {
+    heading = "",       -- "Standard 3.1"
+    heading_zero = "",  -- "Standard 03.1"
+    id = "",            -- "standard-3.1"
+    sources_sub = "",   -- evidence subfolder, "Standard 03.1"
+}
+local unit_code = ""
+local sources = {}          -- { key = sort key, link = pandoc.Link }
+local sources_seen = {}
+local dir_cache = {}
+
+----------------------------------------------------------------------------
+-- Helpers
+----------------------------------------------------------------------------
+
+local stringify = pandoc.utils.stringify
+
+local function trace(category, msg)
+    if trace_all or trace_set[category] then
+        quarto.log.debug(EXT .. ": [" .. category .. "]: " .. msg)
+    end
+end
+
+local function warn(msg)
+    quarto.log.warning(EXT .. ": " .. msg)
+end
+
+-- Where a problem is, for warnings: the standard being processed, or the file name.
+local function where()
+    if chapter.heading ~= "" then
+        return chapter.heading
+    end
+    return pandoc.path.filename(quarto.doc.input_file)
+end
+
+local function starts_with(s, prefix)
+    return s:sub(1, #prefix) == prefix
+end
+
+local function slashes(path)
+    return (path:gsub("\\", "/"))
+end
+
+local function dashes(s)
+    if opt.replace_spaces then
+        return (s:gsub(" ", "-"):gsub("%%20", "-"))
+    end
+    return s
+end
+
+local function file_exists(path)
+    local fh = io.open(path, "r")
+    if fh then
+        fh:close()
+        return true
+    end
+    return false
+end
+
+-- List a folder once and remember the answer.
+local function dir_files(dir)
+    if dir_cache[dir] == nil then
+        local ok, files = pcall(pandoc.system.list_directory, dir)
+        local set = {}
+        if ok then
+            for _, f in ipairs(files) do
+                set[f] = true
+            end
+        end
+        dir_cache[dir] = { ok = ok, files = set }
+    end
+    return dir_cache[dir]
+end
+
+-- Pad the first number after the prefix to two digits:
+-- "Standard 5.4" -> "Standard 05.4", "Standard 22" -> "Standard 22", "Standard 6.2.b" -> "Standard 06.2.b".
+local function insert_zero(prefix, str)
+    if str == nil then
+        str, prefix = prefix, "Standard "
+    end
+    local prefix_pat = "^" .. prefix:gsub("%p", "%%%0")
+    local major, rest = str:match(prefix_pat .. "(%d+)(.*)$")
+    if major == nil then
+        return str
+    end
+    return prefix .. string.format("%02d", tonumber(major)) .. rest
+end
+
+-- "Standard 03.1" -> "standard-3.1": the identifier pandoc gives the heading "Standard 3.1".
+local function standard_id(name)
+    return (name:lower():gsub(" ", "-"):gsub("^(standard%-)0+(%d)", "%1%2"))
+end
+
+-- Quarto rewrites relative paths in project metadata to be relative to the file being
+-- rendered. Turn such a path back into one relative to the project folder.
+local function project_relative(value)
+    if value == "" or pandoc.path.is_absolute(value) then
+        return value
+    end
+    local from_input = pandoc.path.normalize(pandoc.path.join({ input_dir, value }))
+    local from_project = pandoc.path.normalize(pandoc.path.join({ project_dir, value }))
+    if not file_exists(from_project) and file_exists(from_input) then
+        return slashes(pandoc.path.make_relative(from_input, project_dir))
+    end
+    return slashes(value)
+end
+
+local function meta_value(v)
+    local t = pandoc.utils.type(v)
+    if t == "boolean" or t == "number" then
+        return v
+    elseif t == "List" then
+        local out = {}
+        for _, item in ipairs(v) do
+            table.insert(out, stringify(item))
+        end
+        return out
+    end
+    return stringify(v)
+end
+
+local explicit = {}   -- options set in _quarto.yml
+
+local function set_option(key, value)
+    key = aliases[key] or key
+    if retired[key] then
+        return
+    end
+    local default = opt[key]
+    if default == nil then
+        warn("unknown option '" .. tostring(key) .. "' ignored")
+        return
+    end
+    value = meta_value(value)
+    if type(default) == "boolean" and type(value) ~= "boolean" then
+        value = (tostring(value):lower() == "true")
+    elseif type(default) == "number" then
+        value = tonumber(value) or default
+    elseif type(default) == "table" and type(value) ~= "table" then
+        value = { value }
+    end
+    opt[key] = value
+    explicit[key] = true
+    trace("META", key .. " = " .. (type(value) == "table" and table.concat(value, ", ") or tostring(value)))
+end
+
+-- report.json (written by Setup-Report.ps1) names the principles file for this report.
+-- It is used unless _quarto.yml sets principles_file.
+local function principles_from_report()
+    local fh = io.open(pandoc.path.join({ project_dir, "report.json" }), "r")
+    if fh == nil then
+        return
+    end
+    local text = fh:read("a")
+    fh:close()
+    local ok, report = pcall(pandoc.json.decode, text, false)
+    if ok and type(report) == "table" and type(report.principles_file) == "string" and report.principles_file ~= "" then
+        opt.principles_file = report.principles_file
+        trace("META", "principles_file from report.json = " .. report.principles_file)
+    end
+end
+
+local function read_options(meta)
+    local raw = meta[EXT]
+    if raw == nil then
+        raw = {}
+    end
+    if pandoc.utils.type(raw) == "List" then
+        for _, item in ipairs(raw) do
+            if type(item) == "table" then
+                for k, v in pairs(item) do
+                    set_option(k, v)
+                end
+            end
+        end
+    elseif type(raw) == "table" then
+        for k, v in pairs(raw) do
+            set_option(k, v)
+        end
+    end
+
+    if not explicit.principles_file then
+        principles_from_report()
+    end
+
+    -- "\\{ }(CR)" was the old way to get a leading space past YAML and pandoc.
+    opt.standards_core_suffix = opt.standards_core_suffix:gsub("{(.+)}", "%1")
+    opt.sources_path = project_relative(opt.sources_path)
+    opt.standards_path = project_relative(opt.standards_path)
+    opt.principles_file = project_relative(opt.principles_file)
+end
+
+local function load_core_standards()
+    core_standards = {}
+    local path = opt.principles_file
+    if not pandoc.path.is_absolute(path) then
+        path = pandoc.path.join({ project_dir, path })
+    end
+    local fh = io.open(path, "r")
+    if fh == nil then
+        warn("principles file not found (" .. path .. "); no core requirements set")
+        return
+    end
+    local text = fh:read("a")
+    fh:close()
+
+    local ok, principles = pcall(pandoc.json.decode, text, false)
+    if not ok or type(principles) ~= "table" then
+        warn("could not read principles file (" .. path .. ")")
+        return
+    end
+    for _, num in ipairs(principles.core_requirements or {}) do
+        core_standards[insert_zero("Standard ", "Standard " .. tostring(num))] = true
+    end
+end
+
+local function is_core(name)
+    return core_standards[name] == true
+end
+
+-- Build a link. Links that open a new tab get rel="noopener" and, for screen readers,
+-- a visually hidden note saying so.
+local function make_link(text, target, new_tab)
+    local content = pandoc.Inlines(text)
+    local attr = pandoc.Attr()
+    if fmt == "html" and new_tab then
+        attr.attributes.target = opt.target
+        attr.attributes.rel = "noopener"
+        if opt.new_tab_note ~= "" then
+            content:insert(pandoc.Span(opt.new_tab_note, pandoc.Attr("", { "visually-hidden" })))
+        end
+    end
+    return pandoc.Link(content, target, "", attr)
+end
+
+-- Path from the current output to the evidence folder for this standard.
+local function evidence_href(sub_dir, file, page)
+    local rel = opt.sources_path
+    if sub_dir ~= "" then
+        rel = rel .. "/" .. sub_dir
+    end
+    rel = rel .. "/" .. file
+    if fmt == "html" then
+        rel = to_root .. "/" .. rel
+    elseif fmt == "typst" or fmt == "latex" then
+        -- The PDF sits next to the website folder in the final report.
+        rel = "./" .. opt.site_path .. "/" .. rel
+    end
+    rel = pandoc.path.normalize(rel)
+    rel = slashes(rel)
+    if fmt ~= "html" and not starts_with(rel, ".") then
+        rel = "./" .. rel
+    end
+    return rel .. page
+end
+
+local function add_source(key, text, target)
+    if sources_seen[key] then
+        return
+    end
+    sources_seen[key] = true
+    table.insert(sources, {
+        key = key,
+        order = #sources + 1,
+        link = make_link(text, target, opt.target == "_blank"),
+    })
+end
+
+local function sources_block()
+    if #sources == 0 then
+        return pandoc.Para({ pandoc.Str("No sources found.") })
+    end
+    local items = {}
+    for _, s in ipairs(sources) do
+        table.insert(items, s)
+    end
+    if opt.sources_sorted then
+        table.sort(items, function(a, b)
+            return a.key:lower() < b.key:lower()
+        end)
+    end
+    local list = pandoc.List()
+    for _, s in ipairs(items) do
+        list:insert({ pandoc.Plain({ s.link }) })
+    end
+    return pandoc.OrderedList(list)
+end
+
+local function custom_style(el)
+    local attrs = el.attributes
+    return attrs["custom-style"] or attrs["data-custom-style"]
+end
+
+----------------------------------------------------------------------------
+-- Artifact and standard links
+----------------------------------------------------------------------------
+
+local function artifact_name(kind, text)
+    if kind == "artifact" then
+        return text, text
+    elseif kind == "assessment" then
+        local name = unit_code .. opt.link_to_artifact_assessment_sep .. text .. opt.link_to_artifact_assessment_suffix
+        return name, name
+    elseif kind == "review" then
+        local name = unit_code .. opt.link_to_artifact_review_sep .. text .. opt.link_to_artifact_review_suffix
+        return name, name
+    elseif kind == "job" or kind == "resume" then
+        local prefix = opt["link_to_artifact_" .. kind .. "_prefix"]
+        local prefix_sep = opt["link_to_artifact_" .. kind .. "_prefix_sep"]
+        local suffix = opt["link_to_artifact_" .. kind .. "_suffix"]
+        local suffix_sep = opt["link_to_artifact_" .. kind .. "_suffix_sep"]
+        -- Writers often type the prefix too ("Resume - Dr. Smith"); don't add it twice.
+        if prefix ~= "" and text:sub(1, #prefix + #prefix_sep) == prefix .. prefix_sep then
+            text = text:sub(#prefix + #prefix_sep + 1)
+        end
+        local name = text
+        if prefix ~= "" then
+            name = prefix .. prefix_sep .. name
+        end
+        if suffix ~= "" then
+            name = name .. suffix_sep .. suffix
+        end
+        return name, text
+    end
+    return nil
+end
+
+local function link_to_artifact(el, kind)
+    local original = stringify(el.content)
+    if original == "" then
+        return el
+    end
+
+    -- Word turns hyphens into en dashes; file names use hyphens. Line breaks and non-breaking
+    -- spaces inside the link text (common in table cells) count as ordinary spaces.
+    original = original:gsub("\194\160", " "):gsub("%s+", " "):match("^%s*(.-)%s*$")
+    local text = insert_zero(original):gsub("–", "-")
+
+    local page = ""
+    local idx = text:find(" - Page ", 1, true)
+    if idx then
+        if opt.page then
+            page = "#page=" .. text:sub(idx + #" - Page ")
+        end
+        text = text:sub(1, idx - 1)
+    end
+    -- Writers often include the extension in the link text; the filter adds it.
+    text = text:gsub("%s+$", ""):gsub("%.[Pp][Dd][Ff]$", "")
+
+    local base, sources_text = artifact_name(kind, text)
+    if base == nil then
+        warn("unknown artifact type (" .. kind .. ")")
+        return el
+    end
+    local file = dashes(base .. ".pdf")
+
+    -- Evidence subfolder for this standard, with the core suffix if it is a core requirement.
+    local sub_dir = chapter.sources_sub
+    if sub_dir ~= "" and is_core(sub_dir) then
+        sub_dir = sub_dir .. opt.standards_core_suffix
+    end
+    sub_dir = dashes(sub_dir)
+
+    local check_dir = slashes(pandoc.path.normalize(pandoc.path.join({ project_dir, opt.sources_path, sub_dir })))
+    local listing = dir_files(check_dir)
+    if not listing.ok then
+        warn("evidence folder not found (" .. where() .. " - " .. check_dir .. ")")
+    elseif not listing.files[file] then
+        warn("Evidence file not found (" .. where() .. " - " .. file .. ")")
+    end
+
+    local target = evidence_href(sub_dir, file, page)
+    local list_text = opt.sources_as_filename and file or sources_text
+    add_source(list_text, list_text, target)
+    trace("link_to_artifact_style", original .. " -> " .. target)
+
+    return make_link(text, target, opt.target == "_blank" and chapter.heading ~= "")
+end
+
+local function link_to_standard(el)
+    local text = stringify(el.content):gsub("–", "-")
+    -- "Standard 05.4" is shown as "Standard 5.4".
+    text = text:gsub("Standard 0", "Standard ")
+
+    local section = ""
+    local idx = text:find(" - Section: ", 1, true)
+    if idx then
+        section = text:sub(idx + #" - Section: "):match("^%s*(.-)%s*$"):lower():gsub(" ", "-")
+        text = text:sub(1, idx - 1)
+    end
+
+    local name_zero = insert_zero("Standard ", text)
+    local id = standard_id(name_zero)
+    local anchor = id
+    if section ~= "" then
+        anchor = id .. "--" .. section
+    end
+
+    local target
+    if fmt == "html" then
+        -- Find the standard's page, which may carry the core requirement suffix.
+        local base = dashes(name_zero)
+        local suffix = dashes(opt.standards_core_suffix)
+        local dir = slashes(pandoc.path.join({ project_dir, opt.standards_path }))
+        local files = dir_files(dir).files
+        local found = nil
+        for _, candidate in ipairs({ base, base .. suffix }) do
+            if files[candidate .. ".qmd"] then
+                found = candidate
+                break
+            end
+        end
+        if found == nil then
+            warn("Standard file not found (" .. where() .. " - " .. base .. ")")
+            found = base
+        end
+        local prefix = ""
+        if chapter.heading == "" then
+            -- Pages outside the standards folder (such as Requirements) link into it.
+            prefix = to_root .. "/" .. opt.standards_path .. "/"
+            prefix = slashes(pandoc.path.normalize(prefix))
+            if not prefix:match("/$") then
+                prefix = prefix .. "/"
+            end
+        end
+        target = prefix .. found .. ".html"
+        if section ~= "" then
+            target = target .. "#" .. anchor
+        end
+    elseif fmt == "typst" or fmt == "latex" then
+        -- One document: link to the heading inside it.
+        target = "#" .. anchor
+    else
+        target = anchor
+    end
+
+    trace("link_standard_style", text .. " -> " .. target)
+    return make_link(text, target, false)
+end
+
+----------------------------------------------------------------------------
+-- Filter
+----------------------------------------------------------------------------
+
+local function Meta(meta)
+    if quarto.doc.is_format("html") then
+        fmt = "html"
+    elseif quarto.doc.is_format("typst") then
+        fmt = "typst"
+    elseif quarto.doc.is_format("latex") or quarto.doc.is_format("pdf") then
+        fmt = "latex"
+    else
+        fmt = "other"
+    end
+
+    project_dir = quarto.project.directory or pandoc.system.get_working_directory()
+    input_dir = pandoc.path.directory(quarto.doc.input_file)
+
+    -- "../" for each folder between the project folder and the input file. Compared as
+    -- lower-case with forward slashes, because Windows paths can differ in both.
+    local function canon(p)
+        return slashes(pandoc.path.normalize(p)):lower():gsub("/$", "")
+    end
+    local proj, inp = canon(project_dir), canon(input_dir)
+    to_root = "."
+    if inp ~= proj and starts_with(inp, proj .. "/") then
+        local depth = select(2, inp:sub(#proj + 2):gsub("[^/]+", ""))
+        to_root = (".."):rep(depth, "/")
+    end
+
+    read_options(meta)
+
+    trace_all = (opt.debug_lua == "debug")
+    trace_set = {}
+    for _, category in ipairs(opt.trace_options) do
+        trace_set[category] = true
+    end
+
+    load_core_standards()
+
+    -- Pages that are not standards use the file name for their evidence folder.
+    chapter.sources_sub = pandoc.path.split_extension(pandoc.path.filename(quarto.doc.input_file))
+    if not starts_with(chapter.sources_sub, "Standard") then
+        chapter.sources_sub = ""
+    end
+    return meta
+end
+
+local last_level = 0
+
+local function Header(el)
+    -- Accessibility: headings must not skip levels (Heading 1 straight to Heading 3).
+    -- Screen reader users navigate by heading, and PDF/UA rejects the skip.
+    if el.level > last_level + 1 and last_level > 0 then
+        warn("Heading level skipped (" .. pandoc.path.filename(quarto.doc.input_file) .. ": \""
+            .. stringify(el.content) .. "\" is Heading " .. el.level .. " after Heading " .. last_level
+            .. "); shown as Heading " .. (last_level + 1) .. ". Fix the style in Word.")
+        el.level = last_level + 1
+    end
+    last_level = el.level
+
+    if el.level == 1 then
+        local text = stringify(el.content)
+        if starts_with(text, "Standard ") then
+            chapter.heading = text
+            chapter.heading_zero = insert_zero("Standard ", text)
+            chapter.id = standard_id(chapter.heading_zero)
+            chapter.sources_sub = chapter.heading_zero
+        else
+            chapter.heading = ""
+            chapter.heading_zero = ""
+            chapter.id = ""
+            if fmt ~= "html" then
+                chapter.sources_sub = ""
+            end
+        end
+        sources = {}
+        sources_seen = {}
+        trace("HEADER 1", text .. " (" .. chapter.id .. ")")
+
+        -- LaTeX books only: number the QEP part to match the SACSCOC outline.
+        if fmt == "latex" and text == opt.qep_part_content then
+            return pandoc.RawBlock("latex",
+                "\\setcounter{part}{" .. (opt.qep_part_number - 1) .. "}\n\\part{" .. opt.qep_part_content .. "}")
+        end
+        return el
+    end
+
+    if (el.level == 2 or el.level == 3) and chapter.id ~= "" then
+        -- Prefix section ids with the standard so they are unique across the whole report
+        -- and match "Standard 3.2 - Section: Narrative" links.
+        local id = el.identifier:gsub("%-%d+$", "")
+        el.identifier = chapter.id .. "--" .. id
+        return el
+    end
+    return el
+end
+
+local function Image(el)
+    local src = el.src
+    if not src:match("^%a[%w+.-]*:") and not starts_with(src, "/") then
+        -- pandoc wrote image paths relative to the project folder ("./images/Standard-01/...").
+        -- A leading "/" tells Quarto to resolve them from the project folder in every output.
+        src = src:gsub("^%./", "")
+        el.src = "/" .. src
+    end
+
+    -- Accessibility: Word's alt text arrives as the image description. Quarto uses fig-alt.
+    if (el.attributes["fig-alt"] or "") == "" then
+        local alt = stringify(el.caption)
+        if alt ~= "" then
+            el.attributes["fig-alt"] = alt
+        elseif el.classes:includes("decorative") then
+            el.attributes["fig-alt"] = ""
+        else
+            warn("Image has no alt text (" .. where() .. " - " .. el.src .. "). Add alt text in Word.")
+        end
+    end
+    return el
+end
+
+-- A Word hyperlink (character style "Hyperlink") that points into the evidence store.
+local function Link(el)
+    local first = el.content[1]
+    if not (first and first.tag == "Span" and custom_style(first) == "Hyperlink") then
+        return nil
+    end
+
+    local target = el.target
+    if opt.hyperlink_evidence_path ~= "" then
+        local _, stop = target:lower():find(opt.hyperlink_evidence_path:lower(), 1, true)
+        if stop then
+            target = target:sub(stop + 1)
+        else
+            warn("Hyperlink evidence path not found in target (" .. where() .. " - " .. stringify(el.content) .. " - " .. target .. ")")
+        end
+    end
+    -- Drop any query string.
+    target = target:gsub("[?&].*$", "")
+    local name = target:match("([^/]+)$") or target
+
+    local href
+    if fmt == "html" then
+        href = to_root .. "/" .. opt.sources_path .. "/" .. dashes(target)
+    elseif fmt == "typst" or fmt == "latex" then
+        href = "./" .. opt.site_path .. "/" .. opt.sources_path .. "/" .. dashes(target)
+    else
+        href = opt.sources_path .. "/" .. dashes(target)
+    end
+    href = href:gsub("//+", "/")
+
+    local text = opt.sources_as_filename and name or stringify(el.content)
+    text = text:gsub("%.pdf$", "")
+    add_source(text, text, href)
+    trace("LINK", stringify(el.content) .. " -> " .. href)
+
+    local link = make_link(el.content, href, opt.target == "_blank" and chapter.heading ~= "")
+    return link
+end
+
+local function Span(el)
+    local style = custom_style(el)
+    if style == nil then
+        return nil
+    end
+
+    if style == opt.unitcode_style then
+        unit_code = stringify(el.content):gsub("^%[(.*)%]$", "%1")
+        return {}
+    elseif style == opt.link_to_artifact_style then
+        return link_to_artifact(el, "artifact")
+    elseif style == opt.link_to_artifact_style .. " - " .. opt.link_to_artifact_assessment_style then
+        return link_to_artifact(el, "assessment")
+    elseif style == opt.link_to_artifact_style .. " - " .. opt.link_to_artifact_review_style then
+        return link_to_artifact(el, "review")
+    elseif style == opt.link_to_job_style
+        or style == opt.link_to_artifact_style .. " - " .. opt.link_to_artifact_job_prefix then
+        return link_to_artifact(el, "job")
+    elseif style == opt.link_to_resume_style
+        or style == opt.link_to_artifact_style .. " - " .. opt.link_to_artifact_resume_prefix then
+        return link_to_artifact(el, "resume")
+    elseif style == opt.link_standard_style then
+        return link_to_standard(el)
+    end
+    return nil
+end
+
+-- The Sources style marks where the list of evidence goes. It may be a character
+-- style (a Span inside a paragraph) or a paragraph style (a Div).
+local function split_sources(el)
+    local before, after = pandoc.Inlines({}), pandoc.Inlines({})
+    local found = false
+    for _, inline in ipairs(el.content) do
+        if not found and inline.tag == "Span" and custom_style(inline) == opt.sources_style then
+            found = true
+        elseif found then
+            after:insert(inline)
+        else
+            before:insert(inline)
+        end
+    end
+    if not found then
+        return nil
+    end
+    local blocks = pandoc.Blocks({})
+    if stringify(before):match("%S") then
+        blocks:insert(pandoc.Para(before))
+    end
+    blocks:insert(sources_block())
+    if stringify(after):match("%S") then
+        blocks:insert(pandoc.Para(after))
+    end
+    return blocks, false
+end
+
+local function Div(el)
+    if custom_style(el) == opt.sources_style then
+        return sources_block(), false
+    end
+    return nil
+end
+
+-- Checked and unchecked boxes from Word forms.
+local boxes = {
+    ["☒"] = "Checked box",
+    ["☑"] = "Checked box",
+    ["☐"] = "Unchecked box",
+}
+
+local function Str(el)
+    if fmt ~= "html" or not el.text:find("[☒☑☐]") then
+        return nil
+    end
+    local out = pandoc.Inlines({})
+    local rest = el.text
+    while rest ~= "" do
+        local s, e, box = nil, nil, nil
+        for glyph, _ in pairs(boxes) do
+            local gs, ge = rest:find(glyph, 1, true)
+            if gs and (s == nil or gs < s) then
+                s, e, box = gs, ge, glyph
+            end
+        end
+        if s == nil then
+            out:insert(pandoc.Str(rest))
+            break
+        end
+        if s > 1 then
+            out:insert(pandoc.Str(rest:sub(1, s - 1)))
+        end
+        out:insert(pandoc.Span(box, pandoc.Attr("", {}, { role = "img", ["aria-label"] = boxes[box] })))
+        rest = rest:sub(e + 1)
+    end
+    -- false: do not walk into the new spans, or this would wrap the boxes forever.
+    return out, false
+end
+
+-- In the single-document PDF, a link to a standard that is not in the report (common in
+-- a response report, which covers only the cited standards) has no target, and Typst
+-- stops with an error. Turn those links into plain text and say so.
+local function drop_dangling_links(doc)
+    if fmt ~= "typst" and fmt ~= "latex" then
+        return nil
+    end
+    local ids = {}
+    local function note(el)
+        if el.identifier and el.identifier ~= "" then
+            ids[el.identifier] = true
+        end
+    end
+    doc:walk({ Header = note, Div = note, Span = note, Figure = note, Table = note, CodeBlock = note })
+    return doc:walk({
+        Link = function(link)
+            local id = link.target:match("^#(.+)$")
+            if id and not ids[id] then
+                warn("Link to " .. stringify(link.content) .. " (#" .. id .. ") left as plain text: that section is not in this report")
+                return link.content
+            end
+        end,
+    })
+end
+
+-- In the single-document PDF, each standard sits under its part ("Part 3. Institutional
+-- Assessment of Compliance"), so ConvertFrom-Docx-To-Md.ps1 wraps each standard in a
+-- "shift-headings" div. Move those headings down one level (Standard 1 becomes Heading 2,
+-- Judgment Heading 3, and so on) so the PDF's structure, contents, and bookmarks nest
+-- correctly. Second-level headings outside the standards are kept out of the contents,
+-- which lists parts and standards. The Word files and the website are not affected.
+local function shift_section_headings(doc)
+    if fmt ~= "typst" and fmt ~= "latex" then
+        return nil
+    end
+    local function is_shift(div)
+        return div.classes:includes("shift-headings")
+    end
+    doc = doc:walk({
+        traverse = "topdown",
+        Div = function(div)
+            if is_shift(div) then
+                return div, false
+            end
+        end,
+        Header = function(h)
+            if h.level >= 2 and not h.classes:includes("unlisted") then
+                h.classes:insert("unlisted")
+                return h
+            end
+        end,
+    })
+    return doc:walk({
+        Div = function(div)
+            if is_shift(div) then
+                return div:walk({
+                    Header = function(h)
+                        h.level = h.level + 1
+                        return h
+                    end,
+                }).content
+            end
+        end,
+    })
+end
+
+local function finish_document(doc)
+    doc = drop_dangling_links(doc) or doc
+    return shift_section_headings(doc) or doc
+end
+
+return {
+    { Meta = Meta },
+    {
+        traverse = "topdown",
+        Header = Header,
+        Para = split_sources,
+        Plain = split_sources,
+        Div = Div,
+        Span = Span,
+        Link = Link,
+        Image = Image,
+        Str = Str,
+    },
+    { Pandoc = finish_document },
+}

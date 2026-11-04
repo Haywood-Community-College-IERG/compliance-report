@@ -1,13 +1,10 @@
 title: Accreditation
 author: David Onder
-version: 1.1.0
-quarto-required: ">=1.4.0"
+version: 2.0.0
+# 1.9 adds pdf-standard (PDF/UA) for Typst; 1.10 adds the axe "standard" option.
+quarto-required: ">=1.10.0"
 contributes:
   filters:
-      - accreditation.lua
-  # formats:
-  #   common:
-  #     filters:
-  #       - accreditation
-  #       - fontawesome
-  #       - quarto
+    - accreditation.lua
+  shortcodes:
+    - pdfpages.lua

@@ -1,0 +1,96 @@
+{
+  "report": "reaffirmation",
+  "description": "SACSCOC reaffirmation (10-year) Compliance Certification. Parts follow the SACSCOC Compliance Certification template; update them if the form changes with the revised Principles.",
+  "principles_file": "principles/reaffirmation.json",
+  "titles": {
+    "report": "SACSCOC Compliance Certification",
+    "website": "Compliance Certification",
+    "pdf_file": "SACSCOC-Compliance-Certification",
+    "requirements_heading": "Institutional Assessment of Compliance"
+  },
+  "judgment": "☐ Compliance ☐ Partial Compliance ☐ Non-Compliance",
+  "documents": [
+    "Overview",
+    "Leadership",
+    "Substantive Changes",
+    "Support"
+  ],
+  "qep_documents": [],
+  "copy_files": [
+    "Signatures.pdf",
+    "Summary.pdf"
+  ],
+  "parts": [
+    {
+      "document": "index"
+    },
+    {
+      "document": "Overview"
+    },
+    {
+      "document": "Leadership"
+    },
+    {
+      "document": "Support"
+    },
+    {
+      "heading": "Part 1. Signatures Attesting to Compliance",
+      "pdf": "Signatures.pdf",
+      "alt": "Signed page attesting to the institution's compliance and the accuracy of this report"
+    },
+    {
+      "document": "Substantive Changes"
+    },
+    {
+      "heading": "Part 3. Institutional Assessment of Compliance",
+      "standards": true
+    },
+    {
+      "heading": "Part 4. Institutional Summary Form Prepared for SACSCOC Reviews",
+      "pdf": "Summary.pdf",
+      "alt": "Completed Institutional Summary Form prepared for SACSCOC reviews"
+    }
+  ],
+  "response": {
+    "_comment": "Used when Setup-Report.ps1 is run with -Response: the Focused Report, which answers the Off-Site Reaffirmation Committee's findings for the cited standards only.",
+    "titles": {
+      "report": "SACSCOC Focused Report",
+      "website": "Focused Report",
+      "pdf_file": "SACSCOC-Focused-Report",
+      "requirements_heading": "Responses to the Off-Site Reaffirmation Committee"
+    },
+    "documents": [
+      "Overview",
+      "Leadership",
+      "Support"
+    ],
+    "copy_files": [],
+    "parts": [
+      {
+        "document": "index"
+      },
+      {
+        "document": "Overview"
+      },
+      {
+        "document": "Leadership"
+      },
+      {
+        "document": "Support"
+      },
+      {
+        "heading": "Responses to the Off-Site Reaffirmation Committee",
+        "standards": true
+      }
+    ]
+  },
+  "templates": {
+    "Other Supporting Documents": [
+      "Welcome - Website.docx",
+      "Welcome - PDF.docx",
+      "Overview.docx",
+      "Leadership.docx",
+      "Substantive Changes.docx"
+    ]
+  }
+}

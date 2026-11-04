@@ -19,23 +19,15 @@ SET "BOOK_FLDR=_book"
 where pwsh.exe >nul 2>&1
 IF %errorlevel% neq 0 (
     ECHO pwsh.exe not found. Please ensure PowerShell 7 is installed and available in the PATH.
-    ECHO Got to https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows to download.
+    ECHO Go to https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows to download.
     EXIT /b 1
 )
 
-:: Check for the existence of pandoc.exe
-where pandoc.exe >nul 2>&1
-IF %errorlevel% neq 0 (
-    ECHO pandoc.exe not found. Please ensure Pandoc is installed and available in the PATH.
-    ECHO Got to https://github.com/jgm/pandoc/releases to download.
-    EXIT /b 1
-)
-
-:: Check for the existence of pwsh.exe
+:: Check for the existence of quarto.exe
 where quarto.exe >nul 2>&1
 IF %errorlevel% neq 0 (
-    ECHO quarto.exe not found. Please ensure Quarto 1.5+ is installed and available in the PATH.
-    ECHO Got to https://quarto.org/docs/get-started/ to download.
+    ECHO quarto.exe not found. Please ensure Quarto 1.10+ is installed and available in the PATH.
+    ECHO Go to https://quarto.org/docs/get-started/ to download.
     EXIT /b 1
 )
 
@@ -66,7 +58,7 @@ IF "%CLEANUP%"=="reset" (
     FOR /d %%d IN ("%DST_PATH%\%IMG_FLDR%\*") DO (
         RMDIR "%%d" /s /q
     )
-    DEL /Q /S "%DST_PATH%\index.qmd" "%DST_PATH%\Leadership.qmd" "%DST_PATH%\Overview.qmd" "%DST_PATH%\QEP-Impact-Report.qmd" "%DST_PATH%\Requirements.qmd" "%DST_PATH%\Signatures.*" "%DST_PATH%\Summary.*" "%DST_PATH%\Support.qmd" "%DST_PATH%\Welcome*.qmd" >NUL 2>&1
+    DEL /Q /S "%DST_PATH%\index.qmd" "%DST_PATH%\Leadership.qmd" "%DST_PATH%\Overview.qmd" "%DST_PATH%\QEP-Impact-Report.qmd" "%DST_PATH%\Requirements.qmd" "%DST_PATH%\Signatures.*" "%DST_PATH%\Summary.*" "%DST_PATH%\Support.qmd" "%DST_PATH%\Welcome*.qmd" "%DST_PATH%\report.qmd" "%DST_PATH%\_report-website.yml" >NUL 2>&1
 )
 IF "%CLEANUP%" NEQ "" (
     ECHO Remove all existing Quarto folders.
@@ -121,6 +113,7 @@ ECHO.
 ECHO Make sure share folder exists.
 MD "%DST_PATH%\%AccredShareLocalDir%" 2>NUL
 MD "%DST_PATH%\%AccredShareLocalDir%\%SITE_FLDR%" 2>NUL
+MD "%DST_PATH%\%BOOK_FLDR%" 2>NUL
 
 ECHO.
 ECHO Remove existing files in share folder.
