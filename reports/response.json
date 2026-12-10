@@ -1,0 +1,52 @@
+{
+  "report": "response",
+  "step": 5,
+  "response": true,
+  "description": "Step 5 of reaffirmation: the Response Report. The institution answers the On-Site Report (step 4) for only the standards and attestations the On-Site Committee rated Not Met. Each narrative carries the Review Team Comments.",
+  "principles_file": "principles/reaffirmation.json",
+  "review_team": "On-Site Committee",
+  "titles": {
+    "report": "Response Report",
+    "website": "Response Report",
+    "pdf_file": "Response-Report",
+    "requirements_heading": "Responses to the On-Site Report"
+  },
+  "judgment": "☐ Met ☐ Not Met",
+  "framing": true,
+  "documents": [
+    "Overview",
+    "Leadership",
+    "Support"
+  ],
+  "copy_files": [],
+  "parts": [
+    {
+      "document": "index"
+    },
+    {
+      "document": "Overview"
+    },
+    {
+      "document": "Leadership"
+    },
+    {
+      "document": "Support"
+    },
+    {
+      "heading": "Standards",
+      "standards": true
+    },
+    {
+      "heading": "Accreditation Attestations",
+      "attestations": true
+    }
+  ],
+  "templates": {
+    "Other Supporting Documents": [
+      "Welcome - Website.docx",
+      "Welcome - PDF.docx",
+      "Overview.docx",
+      "Leadership.docx"
+    ]
+  }
+}

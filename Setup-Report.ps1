@@ -1,48 +1,67 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-Set up this project for one report: a Fifth-Year Interim Report or a reaffirmation
-(10-year) Compliance Certification. Run it once after cloning.
+Set up this project for one step of reaffirmation. Run it once after cloning, and again
+when you move on to the next step.
 
 .DESCRIPTION
-Writes report.json, the one settings file the other scripts read:
-  - the report type, titles, and the parts of the PDF (from reports/<type>.json)
+Reaffirmation has five steps. The institution writes three of them, and this project
+builds each one:
+
+  1. Quality Assurance Report   every standard and attestation        -Report quality-assurance
+  2. Off-Site Report            (the Off-Site Committee rates each one Met or Not Met)
+  3. Focused Report             only those rated Not Met in step 2    -Report focused
+  4. On-Site Report             (the On-Site Committee)
+  5. Response Report            only those rated Not Met in step 4    -Report response
+
+In a Focused Report or Response Report, each narrative has a Review Team Comments
+paragraph between the text of the standard and the Judgment.
+
+Setup writes report.json, the one settings file the other scripts read:
+  - the step, titles, and the parts of the PDF (from reports/<step>.json)
   - the standards file (principles/*.json)
+  - the standards and attestations in the report (steps 3 and 5: the ones rated Not Met)
   - where the Word documents and evidence are (the source folder)
   - the institution's name, address, contacts, and the report date
 
 Every value can be given as a parameter; anything left out is asked for. Run it again
 with -Force to start over, or edit report.json by hand.
 
+To move on to the next step, run it again with the new -Report. The institution's details
+and the naming settings carry over, the old settings are kept as report.<step>.json, and
+the new step gets its own source folder next to the last one.
+
 It also builds the source folder when it is missing or empty:
-  - a folder for each standard, named like "Standard 03.1", holding
-      Standard 03.1.docx   a starter narrative (to_copy/Standard Narrative.docx) with the
-                           standard's number, title, and judgment choices filled in
+  - a folder for each standard and attestation, named like "Standard 02.1" or
+    "Attestation A", holding
+      Standard 02.1.docx   a starter narrative (to_copy/Standard Narrative.docx) with the
+                           number, title, framing statement, text, and judgment choices filled in
       _Artifacts           the evidence PDFs the narrative links to
       _NotUsed             files you are keeping but not using (left out of the report)
   - Other Supporting Documents (with the Word templates for this report, and _NotUsed)
-  - QEP Impact Report (Fifth-Year only)
   - Support Files (the launch page, autorun.inf, and the logo images)
   - Instructions for Writers.docx (how to edit a narrative and add evidence)
+When you move on to the next step, Other Supporting Documents and Support Files start as
+copies of the last step's.
 Use -CreateFolders to add whatever is missing to a folder that is not empty, or
 -NoFolders to skip this. Files that already exist are never replaced. An existing
 narrative is only brought up to date where the writer has not changed what Setup put
 there: the standard's text placeholder, the plain ☐ Judgment line (made into checkboxes),
-the narrative instructions, and the old "Link to Artifact - Job Description" and
+a Judgment line with other choices and no box checked (given the current choices, Met and
+Not Met), the narrative instructions, and the old "Link to Artifact - Job Description" and
 "Link to Artifact - Resume" style names (renamed "Link to Job Description" and
 "Link to Resume").
 
 .EXAMPLE
 pwsh .\Setup-Report.ps1
-pwsh .\Setup-Report.ps1 -Report reaffirmation -SourcePath "$env:USERPROFILE\SACSCOC Reaffirmation" -Institution "Haywood Community College"
+pwsh .\Setup-Report.ps1 -Report quality-assurance -SourcePath "$env:USERPROFILE\Quality Assurance Report" -Institution "Haywood Community College"
+pwsh .\Setup-Report.ps1 -Report focused -Standards 2.1,11,A
 #>
 param (
-    [ValidateSet("fifth-year", "reaffirmation")]
+    [ValidateSet("quality-assurance", "focused", "response")]
     [string]$Report,
-    # A response report answers a review committee's findings for the cited standards only
-    # (for reaffirmation, the Focused Report). Use -Response:$false to say it is not one.
-    [switch]$Response,
-    # The standard numbers to report on, such as "5.4","8.1" (required for a response report).
+    # The standards and attestations to report on, such as 2.1,11,A. Required for a Focused
+    # Report or Response Report: the ones the committee rated Not Met. "2" means 2.1 and 2.2.
     [string[]]$Standards,
     [string]$SourcePath,
     [string]$Institution,
@@ -61,13 +80,16 @@ Set-Location $PSScriptRoot
 [Environment]::CurrentDirectory = $PSScriptRoot
 
 $report_json = Join-Path $PSScriptRoot "report.json"
+$existing = if (Test-Path $report_json) { Get-Content $report_json -Raw | ConvertFrom-Json -AsHashtable } else { $null }
+# Asking for a different step than the one in report.json means moving on to that step.
+$previous = if ($existing -and $Report -and $Report -ne $existing["report"] -and !$Force) { $existing } else { $null }
 # With report.json already there, -CreateFolders (without -Force) keeps those settings and
 # only builds or fills in the source folder. -Force starts over with new settings.
-$reuse = (Test-Path $report_json) -and !$Force
+$reuse = $existing -and !$Force -and !$previous
 if ($reuse -and !$CreateFolders) {
-    $existing = Get-Content $report_json -Raw | ConvertFrom-Json
     Write-Host "This project is already set up for: $($existing.titles.report)"
     Write-Host "Edit report.json, run again with -CreateFolders to build or fill in the source folder,"
+    Write-Host "run again with -Report focused or -Report response to move on to that step,"
     Write-Host "or run again with -Force to start over."
     exit 0
 }
@@ -79,84 +101,111 @@ function Ask {
     return $answer.Trim()
 }
 
+function Read-Preset {
+    param ([string]$name)
+    $path = Join-Path $PSScriptRoot "reports/$name.json"
+    if (!(Test-Path $path)) {
+        Write-Error "report.json is for '$name', which this version no longer builds. Run Setup-Report again with -Force."
+        exit 1
+    }
+    return Get-Content $path -Raw | ConvertFrom-Json -AsHashtable
+}
+
+# Turn what was typed ("2.1, 11, Attestation A", "02.1", "2") into numbers from the
+# principles file, in its order. A group number ("2") stands for its parts (2.1 and 2.2).
+function Resolve-Standards {
+    param ([string[]]$list)
+    $valid = @($principles_data.report_standards)
+    $typed = @((($list -join ",") -replace "(?i)\b(standards?|attestations?)\b", "") -split "[,; ]+" | Where-Object { $_ })
+    $found = @()
+    $unknown = @()
+    foreach ($item in $typed) {
+        $number = $item -replace "^0+(?=\d)", ""
+        $parts = @($principles_data.standards | Where-Object { $_.group -and $_.group.number -eq $number } | ForEach-Object { $_.number })
+        if ($valid -contains $number) { $found += $number }
+        elseif ($parts.Count -gt 0) { $found += $parts }
+        else { $unknown += $item }
+    }
+    if ($unknown.Count -gt 0) {
+        Write-Error "Not in $($settings['principles_file']): $($unknown -join ', '). Use numbers such as 2.1 or 11, or attestation letters such as A."
+        exit 1
+    }
+    return @($valid | Where-Object { $found -contains $_ })
+}
+
 if ($reuse) {
-    $settings = Get-Content $report_json -Raw | ConvertFrom-Json -AsHashtable
+    $settings = $existing
     $Report = $settings["report"]
-    $templates = (Get-Content (Join-Path $PSScriptRoot "reports/$Report.json") -Raw | ConvertFrom-Json -AsHashtable)["templates"]
+    $templates = (Read-Preset $Report)["templates"]
     $SourcePath = $settings["source"]["path"]
     $Institution = $settings["institution"]["name"]
     $principles_data = Get-Content (Join-Path $PSScriptRoot $settings["principles_file"]) -Raw | ConvertFrom-Json
     Write-Host "Using the settings in report.json: $($settings['titles']['report']), $SourcePath"
 } else {
 
-### Report type
+### Which step
 
 if (!$Report) {
     Write-Host ""
     Write-Host "Which report is this project for?"
-    Write-Host "  1. Fifth-Year Interim Report"
-    Write-Host "  2. Reaffirmation (10-year) Compliance Certification"
-    $choice = Ask "Enter 1 or 2" "2"
-    $Report = if ($choice -eq "1") { "fifth-year" } else { "reaffirmation" }
+    Write-Host "  1. Quality Assurance Report (step 1: every standard and attestation)"
+    Write-Host "  2. Focused Report (step 3: those the Off-Site Committee rated Not Met)"
+    Write-Host "  3. Response Report (step 5: those the On-Site Committee rated Not Met)"
+    $choice = Ask "Enter 1, 2, or 3" "1"
+    $Report = switch ($choice) { "2" { "focused" } "3" { "response" } default { "quality-assurance" } }
 }
 
-$preset_path = Join-Path $PSScriptRoot "reports/$Report.json"
-$settings = Get-Content $preset_path -Raw | ConvertFrom-Json -AsHashtable
+$settings = Read-Preset $Report
 $templates = $settings["templates"]
-$response_settings = $settings["response"]
 $settings.Remove("templates")
-$settings.Remove("response")
-
-### Response report?
-
-if (!$PSBoundParameters.ContainsKey("Response")) {
-    Write-Host ""
-    Write-Host "Is this a response report, answering a review committee's findings for only the"
-    Write-Host "standards it cited? (For reaffirmation, this is the Focused Report.)"
-    $Response = (Ask "Response report (y/n)" "n") -match "^y"
-}
-if ($Response -and $response_settings) {
-    foreach ($key in $response_settings.Keys) {
-        if ($key -ne "_comment") { $settings[$key] = $response_settings[$key] }
-    }
-}
-$settings["response"] = [bool]$Response
 Write-Host "Setting up: $($settings.titles.report)"
+if ($previous) {
+    Write-Host "Moving on from: $($previous['titles']['report'])"
+}
 
-### Standards
+### Standards file
 
 if ($Principles) {
     $settings["principles_file"] = $Principles
+} elseif ($previous) {
+    $settings["principles_file"] = $previous["principles_file"]
 }
 $principles_path = Join-Path $PSScriptRoot $settings["principles_file"]
 $principles_data = Get-Content $principles_path -Raw | ConvertFrom-Json
-Write-Host "Standards: $($principles_data.edition) ($(@($principles_data.report_standards).Count) standards in $($settings['principles_file']))"
+$all_items = @($principles_data.standards)
+$attestation_count = @($all_items | Where-Object { $_.type -eq "attestation" }).Count
+# Standard 2.1 and Standard 2.2 are the two parts of one standard.
+$standard_count = @($all_items | Where-Object { $_.type -ne "attestation" } | ForEach-Object { if ($_.group) { $_.group.number } else { $_.number } } | Sort-Object -Unique).Count
+Write-Host "Standards: $($principles_data.edition) ($standard_count standards and $attestation_count attestations in $($settings['principles_file']))"
 
 ### Source folder
 
 if (!$SourcePath) {
     Write-Host ""
-    Write-Host "The source folder holds a folder for each standard (with its Word document and"
-    Write-Host "an _Artifacts folder of evidence), plus 'Other Supporting Documents' and 'Support Files'."
-    $default_source = Join-Path $env:USERPROFILE ($(if ($Report -eq "fifth-year") { "SACSCOC Fifth Year Report" } else { "SACSCOC Reaffirmation" }))
-    $SourcePath = Ask "Source folder" $default_source
+    Write-Host "The source folder holds a folder for each standard and attestation (with its Word document"
+    Write-Host "and an _Artifacts folder of evidence), plus 'Other Supporting Documents' and 'Support Files'."
+    # Each step has its own source folder. A later step goes next to the one before it.
+    $parent = if ($previous) { Split-Path $previous["source"]["path"] } else { $env:USERPROFILE }
+    $SourcePath = Ask "Source folder" (Join-Path $parent $settings["titles"]["report"])
 }
 $SourcePath = $SourcePath.TrimEnd("\", "/")
+if ($previous -and ([IO.Path]::GetFullPath($SourcePath) -eq [IO.Path]::GetFullPath($previous["source"]["path"]))) {
+    Write-Error "The $($settings.titles.report) needs its own source folder, not the one for the $($previous['titles']['report'])."
+    exit 1
+}
 
 $settings["source"] = [ordered]@{
     path               = $SourcePath
     others_path        = "$SourcePath/Other Supporting Documents"
-    qep_path           = "$SourcePath/QEP Impact Report"
     others_copy_path   = "$SourcePath/Support Files/Accreditation_Report_COPY"
     images_copy_path   = "$SourcePath/Support Files/images_COPY"
-    # Word files and folders are named like "Standard 05.4" or "Standard 22"
+    # Word files and folders are named like "Standard 02.1", "Standard 22", or "Attestation A"
     standard_prefix    = "Standard "
     standard_suffix    = ""
     leading_zeros      = $true
     evidence_folder    = "_Artifacts"
     # in_standard, contains_standard, or single_folder (see ConvertFrom-Docx-To-Md.ps1)
     evidence_location  = "in_standard"
-    core_requirement_suffix = ""
     files              = $false
 }
 $settings["output"] = [ordered]@{
@@ -168,42 +217,65 @@ $settings["output"] = [ordered]@{
 
 ### Institution
 
-if (!$Institution) {
-    Write-Host ""
-    $Institution = Ask "Institution name" "College Name"
-}
-$settings["institution"] = [ordered]@{
-    name           = $Institution
-    address        = "Street Address"
-    city_state_zip = "City, ST ZIP"
-    website        = "https://www.college.edu/"
-    # Shown on the PDF title page. Put your logo in Support Files\images_COPY and name it here.
-    logo           = "images/GenericLogo.png"
-    contacts       = @(
-        [ordered]@{ name = "Contact Name"; title = "Contact Title"; phone = "Contact Phone" }
-    )
+if ($previous) {
+    # The same institution, files named the same way, as the step before.
+    foreach ($key in @("standard_prefix", "standard_suffix", "leading_zeros", "evidence_folder", "evidence_location", "files")) {
+        if ($previous["source"].ContainsKey($key)) { $settings["source"][$key] = $previous["source"][$key] }
+    }
+    $settings["output"] = $previous["output"]
+    $settings["institution"] = $previous["institution"]
+    if ($Institution) { $settings["institution"]["name"] = $Institution }
+    $Institution = $settings["institution"]["name"]
+} else {
+    if (!$Institution) {
+        Write-Host ""
+        $Institution = Ask "Institution name" "College Name"
+    }
+    $settings["institution"] = [ordered]@{
+        name           = $Institution
+        address        = "Street Address"
+        city_state_zip = "City, ST ZIP"
+        website        = "https://www.college.edu/"
+        # Shown on the PDF title page. Put your logo in Support Files\images_COPY and name it here.
+        logo           = "images/GenericLogo.png"
+        contacts       = @(
+            [ordered]@{ name = "Contact Name"; title = "Contact Title"; phone = "Contact Phone" }
+        )
+    }
 }
 $settings["report_date"] = ""
 
-# The standards to report on. Empty means every standard in the principles file.
-# A response report covers only the standards the committee cited.
-if (!$Standards -and $Response) {
+# The standards and attestations to report on. Empty means every one in the principles file.
+# A Focused Report or Response Report covers only those the committee rated Not Met.
+if (!$Standards -and $settings["response"]) {
     Write-Host ""
-    $answer = Ask "Standards cited by the committee, separated by commas (for example 5.4, 8.1)" ""
-    $Standards = @($answer -split "[,; ]+" | Where-Object { $_ })
+    Write-Host "Which standards and attestations did the $($settings['review_team']) rate Not Met?"
+    $Standards = @(Ask "Separate them with commas (for example 2.1, 11, A)" "")
 }
-$settings["standards"] = @($Standards | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+$settings["standards"] = @(Resolve-Standards $Standards)
+if ($settings["response"] -and $settings["standards"].Count -eq 0) {
+    Write-Error "A $($settings.titles.report) covers only the standards and attestations rated Not Met. List them with -Standards (for example -Standards 2.1,11,A)."
+    exit 1
+}
+if ($settings["standards"].Count -gt 0) {
+    Write-Host "In this report: $($settings['standards'] -join ', ')"
+}
 
 ### Write report.json (in a fixed, readable order)
 
-$order = @("report", "response", "description", "principles_file", "standards", "titles", "institution", "report_date",
-           "source", "output", "documents", "qep_documents", "copy_files", "parts")
+$order = @("report", "step", "response", "description", "principles_file", "standards", "review_team", "titles", "institution",
+           "report_date", "judgment", "framing", "source", "output", "documents", "copy_files", "parts")
 $ordered = [ordered]@{}
 foreach ($key in $order) {
     if ($settings.ContainsKey($key)) { $ordered[$key] = $settings[$key] }
 }
 foreach ($key in $settings.Keys) {
     if (!$ordered.Contains($key)) { $ordered[$key] = $settings[$key] }
+}
+if ($previous) {
+    $kept = "report.$($previous['report']).json"
+    Copy-Item -LiteralPath $report_json -Destination (Join-Path $PSScriptRoot $kept) -Force
+    Write-Host "Kept the $($previous['titles']['report']) settings as $kept"
 }
 $ordered | ConvertTo-Json -Depth 10 | Set-Content -Path $report_json -Encoding utf8NoBOM
 Write-Host ""
@@ -244,6 +316,7 @@ function Edit-ZipText {
 # the created and modified date. "Last modified by" is left blank for Word to fill in.
 $stamp_time = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 $report_title = $settings["titles"]["report"]
+$pdf_file = $settings["titles"]["pdf_file"]
 
 function Set-DocxProperties {
     param ($zip, [string]$title)
@@ -285,6 +358,27 @@ function Copy-IfMissing {
     }
 }
 
+# Support Files: the launch page, autorun.inf, and the contact file name the report and its
+# PDF, so fill those in. Coming from the last step's folder, swap its names for this step's.
+function Copy-SupportFile {
+    param ([string]$from, [string]$to)
+    if (Test-Path -LiteralPath $to) {
+        Write-Host "  kept     $to"
+        return
+    }
+    New-Folder (Split-Path $to)
+    if ([IO.Path]::GetExtension($from) -in @(".html", ".txt", ".inf")) {
+        $content = [IO.File]::ReadAllText($from).Replace("{REPORT_TITLE}", $report_title).Replace("{PDF_FILE}", $pdf_file)
+        if ($previous) {
+            $content = $content.Replace($previous["titles"]["pdf_file"], $pdf_file).Replace($previous["titles"]["report"], $report_title)
+        }
+        [IO.File]::WriteAllText($to, $content, $utf8)
+    } else {
+        Copy-Item -LiteralPath $from -Destination $to
+    }
+    Write-Host "  copied   $to"
+}
+
 # The sentence in the narrative template where the standard's text goes.
 $text_placeholder = "Paste the text of the standard here, as it appears in the Principles of Accreditation."
 
@@ -317,25 +411,35 @@ function Get-JudgmentRun {
     return '<w:r><w:rPr><w:rStyle w:val="Judgment"/></w:rPr><w:t xml:space="preserve">' + $value + '</w:t></w:r>'
 }
 
-# Copy the narrative template and fill in the standard's number, title, text, and judgment choices.
+# Copy the narrative template and fill in the number, title, text, and judgment choices.
+# $label is "Standard" or "Attestation".
 function New-Narrative {
-    param ([string]$to, [string]$number, [string]$title, [string]$text, [string]$judgment, [bool]$is_response)
+    param ([string]$to, [string]$label, [string]$number, [string]$title, [string]$framing, [string]$text, [string]$judgment, [bool]$is_response)
     Copy-Item -LiteralPath $narrative_template -Destination $to
     $zip = [IO.Compression.ZipFile]::Open($to, [IO.Compression.ZipArchiveMode]::Update)
     try {
         Edit-ZipText $zip "word/document.xml" {
             param($xml)
             if ($text) { $xml = $xml.Replace($text_placeholder, [Security.SecurityElement]::Escape($text)) }
+            # The framing statement (why the standard is included) goes above the standard's text,
+            # in the Framing style. Attestations have none.
+            if ($framing) {
+                $xml = $xml.Replace("{FRAMING}", [Security.SecurityElement]::Escape($framing))
+            } else {
+                $xml = [regex]::Replace($xml, '<w:p>(?:(?!<w:p>).)*?\{FRAMING\}.*?</w:p>', "", "Singleline")
+            }
+            $xml = $xml.Replace("Standard {NUMBER}", "$label {NUMBER}")
             $xml = $xml.Replace("{NUMBER}", [Security.SecurityElement]::Escape($number))
             $xml = $xml.Replace("{TITLE}", [Security.SecurityElement]::Escape($title))
             $xml = $xml.Replace((Get-JudgmentRun "{JUDGMENT}"), (Get-JudgmentXml $judgment))
             if ($is_response) {
-                return $xml.Replace("{RESPONSE_ONLY}", "")
+                # The Review Team Comments paragraph, between the standard's text and the Judgment.
+                return $xml.Replace("{RESPONSE_ONLY}", "").Replace("{REVIEW_TEAM}", [Security.SecurityElement]::Escape($settings["review_team"]))
             }
-            # Only a response report has the committee's comments.
+            # Only a Focused Report or Response Report has the Review Team Comments.
             return [regex]::Replace($xml, '<w:p>(?:(?!<w:p>).)*?\{RESPONSE_ONLY\}.*?</w:p>', "", "Singleline")
         }
-        Set-DocxProperties $zip "Standard $number`: $title"
+        Set-DocxProperties $zip "$label $number`: $title"
     } finally {
         $zip.Dispose()
     }
@@ -367,8 +471,9 @@ function Get-TemplateInstructions {
 }
 
 # Bring an existing narrative up to date, changing only what Setup itself put there and the
-# writer has not touched: the standard's text placeholder, the plain ☐ Judgment line, the
-# narrative instructions, and the old job description and resume style names.
+# writer has not touched: the standard's text placeholder, the plain ☐ Judgment line, a
+# Judgment line with other choices and no box checked, the narrative instructions, and the
+# old job description and resume style names.
 # Returns a list of what changed.
 function Read-ZipText {
     param ($zip, [string]$name)
@@ -393,6 +498,17 @@ function Update-Narrative {
         if ($new_doc.Contains($plain)) {
             $new_doc = $new_doc.Replace($plain, (Get-JudgmentXml $judgment))
             $changes += "checkboxes"
+        }
+        # A Judgment line with other choices (such as Compliance, Partial Compliance,
+        # Non-Compliance) and no box checked yet gets the current choices.
+        $labels = @($judgment -split "[☐☒]" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        $line = [regex]::Match($new_doc, '(<w:p\b[^>]*>(?:<w:pPr>(?:(?!</w:pPr>).)*</w:pPr>)?)((?:(?!</w:p>).)*?<w:tag w:val="judgment"/>(?:(?!</w:p>).)*?)</w:p>', "Singleline")
+        if ($line.Success -and $line.Value -notmatch 'w14:checked w14:val="1"') {
+            $old_labels = @([regex]::Matches($line.Groups[2].Value, '<w:alias w:val="([^"]*)"/>') | ForEach-Object { [Net.WebUtility]::HtmlDecode($_.Groups[1].Value) })
+            if (($old_labels -join "|") -ne ($labels -join "|")) {
+                $new_doc = $new_doc.Remove($line.Index, $line.Length).Insert($line.Index, $line.Groups[1].Value + (Get-JudgmentXml $judgment) + "</w:p>")
+                $changes += "judgment choices"
+            }
         }
         if ($template_instructions -and $new_doc.Contains($old_instructions)) {
             $new_doc = $new_doc.Replace($old_instructions, $template_instructions)
@@ -454,16 +570,21 @@ if ($build) {
     $src = $settings["source"]
     $std_list = @($settings["standards"])
     if ($std_list.Count -eq 0) { $std_list = @($principles_data.report_standards) }
-    $core = @($principles_data.core_requirements)
-    $judgment = if ($settings["judgment"]) { $settings["judgment"] } else { "☐ Compliance ☐ Partial Compliance ☐ Non-Compliance" }
+    $created = 0
+    $judgment = if ($settings["judgment"]) { $settings["judgment"] } else { "☐ Met ☐ Not Met" }
 
     New-Folder $SourcePath
     foreach ($num in $std_list) {
-        # The same naming ConvertFrom-Docx-To-Md.ps1 looks for: "Standard 03.1", plus any core suffix.
-        $parts = "$num".Split(".", 2)
-        $padded = $parts[0].PadLeft(2, "0") + $(if ($parts.Count -gt 1) { ".$($parts[1])" } else { "" })
-        $name = "$($src.standard_prefix)$padded"
-        if ($core -contains $num) { $name += $src.core_requirement_suffix }
+        $standard = $principles_data.standards | Where-Object { $_.number -eq "$num" } | Select-Object -First 1
+        $label = if ($standard -and $standard.type -eq "attestation") { "Attestation" } else { "Standard" }
+        # The same naming ConvertFrom-Docx-To-Md.ps1 looks for: "Standard 02.1" or "Attestation A".
+        if ($label -eq "Attestation") {
+            $name = "Attestation $num"
+        } else {
+            $parts = "$num".Split(".", 2)
+            $padded = $(if ($src.leading_zeros) { $parts[0].PadLeft(2, "0") } else { $parts[0] }) + $(if ($parts.Count -gt 1) { ".$($parts[1])" } else { "" })
+            $name = "$($src.standard_prefix)$padded"
+        }
         $name += $src.standard_suffix
 
         $folder = Join-Path $SourcePath $name
@@ -472,9 +593,11 @@ if ($build) {
         New-Folder (Join-Path $folder "_NotUsed")
 
         $docx = Join-Path $folder "$name.docx"
-        $standard = $principles_data.standards | Where-Object { $_.number -eq "$num" } | Select-Object -First 1
         $title = if ($standard -and $standard.title) { $standard.title } else { "Title of the standard" }
+        # The parts of one standard carry its name: "Governance: Governing Authority".
+        if ($standard -and $standard.group) { $title = "$($standard.group.title): $title" }
         $text = if ($standard -and $standard.PSObject.Properties["text"]) { $standard.text } else { "" }
+        $framing = if ($standard -and $standard.PSObject.Properties["framing"]) { $standard.framing } else { "" }
         if (Test-Path -LiteralPath $docx) {
             $changes = @(Update-Narrative -docx $docx -text $text -judgment $judgment)
             if ($changes.Count -gt 0) {
@@ -483,8 +606,9 @@ if ($build) {
                 Write-Host "  kept     $docx"
             }
         } elseif (Test-Path -LiteralPath $narrative_template) {
-            New-Narrative -to $docx -number "$num" -title $title -text $text -judgment $judgment -is_response $settings["response"]
+            New-Narrative -to $docx -label $label -number "$num" -title $title -framing $framing -text $text -judgment $judgment -is_response $settings["response"]
             Write-Host "  created  $docx"
+            $created++
         }
     }
 
@@ -492,6 +616,12 @@ if ($build) {
     Copy-IfMissing (Join-Path $PSScriptRoot "to_copy/Instructions for Writers.docx") (Join-Path $SourcePath "Instructions for Writers.docx")
 
     New-Folder (Join-Path $SourcePath "Other Supporting Documents/_NotUsed")
+    if ($previous) {
+        # Start from the last step's welcome, overview, and other documents, where this report has them.
+        foreach ($name in @("Welcome", "Welcome - Website", "Welcome - PDF") + @($settings["documents"])) {
+            Copy-IfMissing (Join-Path $previous["source"]["others_path"] "$name.docx") (Join-Path $settings["source"]["others_path"] "$name.docx")
+        }
+    }
     if ($templates) {
         foreach ($folder in $templates.Keys) {
             foreach ($file in $templates[$folder]) {
@@ -499,10 +629,22 @@ if ($build) {
             }
         }
     }
-    $support_from = Join-Path $PSScriptRoot "to_copy/Support Files"
-    foreach ($file in Get-ChildItem -Path $support_from -Recurse -File) {
-        $rel = [IO.Path]::GetRelativePath($support_from, $file.FullName)
-        Copy-IfMissing $file.FullName (Join-Path $SourcePath "Support Files/$rel")
+    # The last step's Support Files first (your logo and contact details), then the starter ones.
+    $support_folders = @(Join-Path $PSScriptRoot "to_copy/Support Files")
+    if ($previous) { $support_folders = @(Join-Path $previous["source"]["path"] "Support Files") + $support_folders }
+    foreach ($support_from in $support_folders | Where-Object { Test-Path -LiteralPath $_ }) {
+        foreach ($file in Get-ChildItem -LiteralPath $support_from -Recurse -File) {
+            $rel = [IO.Path]::GetRelativePath($support_from, $file.FullName)
+            $to = Join-Path $SourcePath "Support Files/$rel"
+            if (!$previous -or $support_from -eq $support_folders[0] -or !(Test-Path -LiteralPath $to)) {
+                Copy-SupportFile $file.FullName $to
+            }
+        }
+    }
+    if ($settings["response"] -and $created -gt 0) {
+        Write-Host ""
+        Write-Host "Each new narrative has a Review Team Comments paragraph under the text of the standard."
+        Write-Host "Paste the $($settings['review_team'])'s comments there."
     }
     $pdfs = @($settings["copy_files"] | Where-Object { $_ })
     if ($pdfs.Count -gt 0) {
@@ -515,6 +657,6 @@ if ($build) {
 Write-Host ""
 Write-Host "Next steps:"
 Write-Host "  1. Open report.json and fill in the institution's address, website, contacts, and report date."
-Write-Host "  2. Put each standard's Word document and evidence in the source folder:"
-Write-Host "       $SourcePath\Standard 01\Standard 01.docx and $SourcePath\Standard 01\_Artifacts\..."
+Write-Host "  2. Write each narrative (the Word document in each folder under $SourcePath)"
+Write-Host "     and put its evidence PDFs in that folder's _Artifacts folder."
 Write-Host "  3. Run convert_and_render.bat to build the website and PDF."

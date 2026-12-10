@@ -3,6 +3,6 @@
 ; drive's name and icon in File Explorer (and offers the site on CDs and DVDs).
 ; shellexecute opens a document with its default program; open= only runs programs.
 shellexecute=LaunchWebSite.html
-label=SACSCOC Fifth-Year Interim Report
+label={REPORT_TITLE}
 icon=Mountain.ico
-action=Open the SACSCOC Fifth-Year Interim Report website
+action=Open the {REPORT_TITLE} website

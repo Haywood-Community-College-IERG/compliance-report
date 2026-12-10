@@ -10,12 +10,13 @@ Any parameter given on the command line overrides report.json.
 
 For each standard in the report, the script finds its Word document, converts it with the
 pandoc that ships with Quarto, copies its evidence (artifact) files, and rewrites evidence
-links to the copies. It then converts the other documents and the QEP, copies the signature
-and summary PDFs, and writes:
+links to the copies. Attestations are handled the same way; their documents are named
+like "Attestation A". It then converts the other documents, copies the signature and
+summary PDFs, and writes:
 
   report.qmd            the whole report as one document (the PDF is built from it)
   _report-website.yml   the website title and navigation for this report
-  Requirements.qmd      the list of standards, when there is no Requirements.docx
+  Requirements.qmd      the list of standards and attestations, when there is no Requirements.docx
 
 There are three ways to organize the artifact files (source.evidence_location in report.json):
   in_standard        an artifacts folder inside each standard's folder
@@ -37,7 +38,6 @@ param (
     [switch]$files = $false,
 
     [string]$others_source_path = "", # "Other Supporting Documents",
-    [string]$qep_source_path = "", # "QEP Impact Report",
     [string]$others_copy_path = "",
     [string]$images_copy_path = "",
 
@@ -55,12 +55,15 @@ param (
     [string]$evidence_folder = "", # "_Artifacts"
     [switch]$evidencefldr_in_standard = $false,        # RptRoot/StandardFldr/_Artifacts?
     [switch]$evidencefldr_contains_standard = $false,  # RptRoot/_Artifacts/StandardFldr?
-    [string]$core_requirement_suffix = "",             # " (CR)"
 
     [switch]$replace_spaces = $false,
 
     # JSON file that lists the standards for the edition of the Principles being reported on.
     [string]$principles_file = "",
+
+    # Leave the framing statements (the italic sentence above each standard's text, in the
+    # Word style "Framing") out of the report. Same as "framing": false in report.json.
+    [switch]$no_framing = $false,
 
     # Keep the files from the last conversion instead of clearing them first.
     [switch]$no_clean = $false,
@@ -97,8 +100,8 @@ if (Test-Path -Path $config -PathType Leaf) {
     $cfg = Get-Content -Path $config -Raw | ConvertFrom-Json
     Write-Host "Report: $($cfg.titles.report) (settings from $config)"
 } else {
-    $preset = "$PSScriptRoot/reports/fifth-year.json"
-    Write-Warning "$config not found. Run Setup-Report.ps1 to set up this project. Using the Fifth-Year defaults ($preset)."
+    $preset = "$PSScriptRoot/reports/quality-assurance.json"
+    Write-Warning "$config not found. Run Setup-Report.ps1 to set up this project. Using the Quality Assurance Report defaults ($preset)."
     $cfg = Get-Content -Path $preset -Raw | ConvertFrom-Json
 }
 
@@ -126,14 +129,12 @@ $src = Get-Setting $cfg "source"
 $out = Get-Setting $cfg "output"
 Use-Config "source_path" (Get-Setting $src "path") -path
 Use-Config "others_source_path" (Get-Setting $src "others_path") -path
-Use-Config "qep_source_path" (Get-Setting $src "qep_path") -path
 Use-Config "others_copy_path" (Get-Setting $src "others_copy_path") -path
 Use-Config "images_copy_path" (Get-Setting $src "images_copy_path") -path
 Use-Config "standard_prefix_src" (Get-Setting $src "standard_prefix")
 Use-Config "standard_suffix_src" (Get-Setting $src "standard_suffix")
 Use-Config "leading_zeros_src" (Get-Setting $src "leading_zeros")
 Use-Config "evidence_folder" (Get-Setting $src "evidence_folder")
-Use-Config "core_requirement_suffix" (Get-Setting $src "core_requirement_suffix")
 Use-Config "files" (Get-Setting $src "files")
 Use-Config "standard_prefix_dest" (Get-Setting $out "standard_prefix")
 Use-Config "standard_suffix_dest" (Get-Setting $out "standard_suffix")
@@ -154,11 +155,13 @@ if (![IO.Path]::IsPathRooted($principles_file) -and !(Test-Path $principles_file
     $principles_file = "$PSScriptRoot/$principles_file"
 }
 
+# The framing statements stay in the report unless report.json or -no_framing says otherwise.
+$keep_framing = !$no_framing -and ((Get-Setting $cfg "framing") -ne $false)
+
 $titles = Get-Setting $cfg "titles"
 $institution = Get-Setting $cfg "institution"
 $report_date = Get-Setting $cfg "report_date"
 $documents = @(Get-Setting $cfg "documents")
-$qep_files = @(Get-Setting $cfg "qep_documents")
 $others_copy = @(Get-Setting $cfg "copy_files")
 $parts = @(Get-Setting $cfg "parts")
 
@@ -174,7 +177,7 @@ function Get-DestName {
 }
 
 # Pad the first part of a standard number to two digits: "5.4" -> "05.4", "3.1" -> "03.1",
-# "22" -> "22", "6.2.b" -> "06.2.b". Works for both dotted (2024) and whole-number (2026 draft) standards.
+# "22" -> "22", "6.2.b" -> "06.2.b". Attestation letters ("A") are left as they are.
 function Format-StdNumber {
     param (
         [string]$std,
@@ -186,6 +189,9 @@ function Format-StdNumber {
     }
 
     $std_parts = $std.Split(".", 2)
+    if ($std_parts[0] -notmatch "^\d+$") {
+        return $std
+    }
     $rtn = $std_parts[0].PadLeft(2, "0")
     if ($std_parts.Count -gt 1) {
         $rtn = "$rtn.$($std_parts[1])"
@@ -213,9 +219,7 @@ if (!(Test-Path -Path $principles_file -PathType Leaf)) {
     Write-Error "Principles file not found: $principles_file"
     exit 1
 }
-$check_folders = @($others_source_path)
-if (@($qep_files | Where-Object { $_ }).Count -gt 0) { $check_folders += $qep_source_path }
-foreach ($optional in $check_folders) {
+foreach ($optional in @($others_source_path)) {
     if ($optional -and !(Test-Path -Path $optional -PathType Container)) {
         Write-Warning "Folder not found: $optional"
     }
@@ -249,11 +253,10 @@ function Invoke-Pandoc {
 $principles = Get-Content -Path $principles_file -Raw | ConvertFrom-Json
 Write-Host "Using standards from: $($principles.edition) ($($principles.date))"
 
-$core_requirements = @($principles.core_requirements)
 $standards_numbers = @($principles.report_standards)
 
-# "standards" in report.json narrows the list for this report (for example, the standards
-# SACSCOC chose for this institution's Fifth-Year Interim Report).
+# "standards" in report.json narrows the list for this report: a Focused Report or Response
+# Report covers only the standards and attestations the committee rated Not Met.
 $standards_override = @(Get-Setting $cfg "standards") | Where-Object { $_ }
 if ($standards_override.Count -gt 0) {
     $standards_numbers = @($standards_override | ForEach-Object { "$_" })
@@ -263,6 +266,19 @@ if ($standards_override.Count -gt 0) {
 if ($standards_numbers.Count -eq 0) {
     Write-Error "No report_standards listed in $principles_file"
     exit 1
+}
+
+# Each standard and attestation in the principles file, by number ("2.1") or letter ("A").
+$std_info = @{}
+foreach ($item in @($principles.standards)) {
+    $std_info["$($item.number)"] = $item
+}
+
+# Attestations are named "Attestation A" where standards are named "Standard 02.1".
+$attestation_prefix = "Attestation "
+function Test-Attestation {
+    param ([string]$std)
+    return ($std_info.ContainsKey($std) -and $std_info[$std].type -eq "attestation")
 }
 
 # DST_DOCS_FLDR_STR : Where the evidence files are copied (within folders for each standard)
@@ -279,10 +295,13 @@ $standards_input = @()
 $standards_output = @()
 
 foreach ($std in $standards_numbers) {
-    $std_str = Format-StdNumber -std $std -leading_zeros $leading_zeros_src
-    if ($core_requirements -contains $std) {
-        $std_str = "$std_str$core_requirement_suffix"
+    if (Test-Attestation $std) {
+        $standards_input += "$attestation_prefix$std$standard_suffix_src"
+        $standards_output += "$attestation_prefix$std$standard_suffix_dest"
+        dbg -group "Standards" -msg "input: $($standards_input[-1]), output: $($standards_output[-1])"
+        continue
     }
+    $std_str = Format-StdNumber -std $std -leading_zeros $leading_zeros_src
     $standards_input += "$standard_prefix_src$std_str$standard_suffix_src"
     dbg -group "Standards" -msg "input: $($standards_input[-1])"
 
@@ -308,6 +327,10 @@ function Get-StdSource-Folder {
     # standard number, allowing leading zeros. The number must not be part of a longer number,
     # so "2" will not match "12", "22", "3.2", or "2.1", and "6.2" will not match "6.2.b".
     $std_pattern = "(?<![\d.])0*$([regex]::Escape($std_num))(?![\d.])"
+    if (Test-Attestation $std_num) {
+        # A letter on its own would match almost any name, so look for "Attestation A".
+        $std_pattern = "$([regex]::Escape($attestation_prefix.Trim()))[ _-]*$([regex]::Escape($std_num))(?![\w.])"
+    }
     $std_fldr = @(Get-ChildItem -Path $src_path -Directory | Where-Object { $_.Name -match $std_pattern })
 
     if ($std_fldr.Count -eq 0) {
@@ -379,13 +402,18 @@ function Convert-Docx {
     $text = [regex]::Replace($text, $url_pattern, { param($m) $url_decode[$m.Value.ToUpper()] })
     $text = $text -replace "’", "'"
 
+    if (!$keep_framing) {
+        # Paragraphs in the Framing style arrive as a fenced block; take the whole block out.
+        $text = [regex]::Replace($text, '(?ms)^::: \{custom-style="Framing"\}\r?\n.*?^:::\r?\n(\r?\n)?', "")
+    }
+
     if ($evidence_link_from) {
         $to = $evidence_link_to
         if ($replace_spaces) {
             $to = $to -replace " ", "-" -replace "%20", "-"
         }
         dbg -group "EvidenceLinks" -msg "replace '$evidence_link_from' with '$to'"
-        # A literal, case-insensitive replacement: folder names can contain regex characters like "(CR)".
+        # A literal, case-insensitive replacement: folder names can contain regex characters like "(".
         $text = [regex]::Replace($text, [regex]::Escape($evidence_link_from), $to.Replace('$', '$$'), "IgnoreCase")
     }
 
@@ -422,8 +450,8 @@ function Get-Artifacts {
 if (!$no_clean) {
     Write-Host "Removing the files from the last conversion"
     $generated_names = @("index", "report", "Welcome", "Welcome - Website", "Welcome - PDF", "Requirements") +
-        @("Overview", "Leadership", "Support", "Substantive Changes", "QEP Impact Report", "QEP Executive Summary") +
-        $documents + $qep_files | Where-Object { $_ } | ForEach-Object { Get-DestName $_ } | Sort-Object -Unique
+        @("Overview", "Leadership", "Support", "Substantive Changes") +
+        $documents | Where-Object { $_ } | ForEach-Object { Get-DestName $_ } | Sort-Object -Unique
     foreach ($name in $generated_names) {
         $path = "$destination_path/$name.qmd"
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
@@ -449,8 +477,8 @@ foreach ($folder in @($DST_REQ_FLDR_STR, $DST_DOCS_FLDR_STR, $DST_IMAGES_FLDR_ST
 
 ### Standards
 
-Write-Host "Processing $($standards_numbers.Count) standards"
-$converted_standards = [ordered]@{}   # standard number -> "requirements/Standard-xx.qmd"
+Write-Host "Processing $($standards_numbers.Count) standards and attestations"
+$converted_standards = [ordered]@{}   # number or letter -> "requirements/Standard-xx.qmd" or "requirements/Attestation-x.qmd"
 
 for ($i = 0; $i -lt $standards_numbers.Count; $i++) {
     # The standard number (like 5.4 or 22) finds the standard's folder and evidence folder.
@@ -497,24 +525,6 @@ for ($i = 0; $i -lt $standards_numbers.Count; $i++) {
 # If the standards are individual files, all the artifacts are in one folder
 if ($files) {
     Get-Artifacts -src_fldr_str "$source_path/$evidence_folder" -dst_fldr_str $DST_DOCS_FLDR_STR
-}
-
-### QEP
-
-Write-Host "Processing QEP files"
-$qep_fldr = if ($qep_source_path) { $qep_source_path } else { $source_path }
-$converted_qep = @()
-
-foreach ($qep_file in $qep_files) {
-    if (!$qep_file) { continue }
-    $qep_output_file = Get-DestName $qep_file
-    if (Test-Path -Path "$qep_fldr/$qep_file.docx") {
-        if (Convert-Docx -input_name $qep_file -src_fldr $qep_fldr -dst_path $destination_path -output_file $qep_output_file) {
-            $converted_qep += "$qep_output_file.qmd"
-        }
-    } else {
-        Write-Host "$qep_fldr/$qep_file.docx not found. Skipping."
-    }
 }
 
 ### Other documents (the welcome page is always looked for)
@@ -574,19 +584,33 @@ if (!$converted_others.Contains("Requirements") -and @($principles.standards).Co
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add("# $requirements_heading")
     $section = $null
+    $group = $null
     foreach ($std in $principles.standards) {
         if ($standards_numbers -notcontains $std.number) { continue }
+        # The attestations have their own section, apart from the standards.
         $this_section = if ($std.section) { $std.section } else { "Other Standards" }
         if ($this_section -ne $section) {
             $section = $this_section
+            $group = $null
             $lines.Add(""); $lines.Add("## $section")
         }
-        $lines.Add("")
+        $label = "$(if (Test-Attestation $std.number) { 'Attestation' } else { 'Standard' }) $($std.number)"
         if ($converted_standards.Contains($std.number)) {
-            $lines.Add("[Standard $($std.number)]{custom-style=`"Link to Standard`"} - $($std.title)")
+            $line = "[$label]{custom-style=`"Link to Standard`"} - $($std.title)"
         } else {
-            $lines.Add("Standard $($std.number) - $($std.title) (not yet written)")
+            $line = "$label - $($std.title) (not yet written)"
         }
+        # The parts of one standard (2.1 and 2.2) are listed under it ("Standard 2 - Governance").
+        $this_group = if ($std.group) { "$($std.group.number)" } else { $null }
+        if ($this_group) {
+            if ($this_group -ne $group) {
+                $lines.Add(""); $lines.Add("Standard $this_group - $($std.group.title)"); $lines.Add("")
+            }
+            $lines.Add("- $line")
+        } else {
+            $lines.Add(""); $lines.Add($line)
+        }
+        $group = $this_group
     }
     [IO.File]::WriteAllText("$destination_path/$requirements_qmd", ($lines -join "`n") + "`n", $utf8)
     $converted_others["Requirements"] = $requirements_qmd
@@ -664,6 +688,7 @@ function Add-Section {
     foreach ($l in $section_lines) { $report.Add($l); $report.Add("") }
 }
 
+$has_attestations_part = @($parts | Where-Object { Get-Setting $_ "attestations" }).Count -gt 0
 foreach ($part in $parts) {
     $doc = Get-Setting $part "document"
     $heading = Get-Setting $part "heading"
@@ -677,25 +702,27 @@ foreach ($part in $parts) {
             $alt = (Get-Setting $part "alt") -replace '"', "'"
             Add-Section @("# $heading {.unnumbered}", "{{< pdfpages $($copied_others[$pdf]) alt=`"$alt`" >}}")
         }
-    } elseif (Get-Setting $part "standards") {
-        if ($converted_standards.Count -gt 0) {
+    } elseif ((Get-Setting $part "standards") -or (Get-Setting $part "attestations")) {
+        # The standards and the attestations are separate parts. (A report with no
+        # attestations part keeps them all together.)
+        $want_attestations = [bool](Get-Setting $part "attestations")
+        $part_files = @($converted_standards.Keys |
+            Where-Object { !$has_attestations_part -or ((Test-Attestation $_) -eq $want_attestations) } |
+            ForEach-Object { $converted_standards[$_] })
+        if ($part_files.Count -gt 0) {
             Add-Section @("# $heading {.unnumbered}")
-            foreach ($std_file in $converted_standards.Values) {
+            foreach ($std_file in $part_files) {
                 # The filter moves headings in "shift-headings" down one level so each
                 # standard sits under this part's heading in the PDF.
                 Add-Section @("::: {.shift-headings}", "{{< include $std_file >}}", ":::")
             }
-        }
-    } elseif (Get-Setting $part "qep") {
-        foreach ($qep in $converted_qep) {
-            Add-Section @("{{< include $qep >}}")
         }
     }
 }
 
 $report_path = "$destination_path/report.qmd"
 [IO.File]::WriteAllText($report_path, ($report -join "`n"), $utf8)
-Write-Host "Wrote $report_path with $($converted_standards.Count) standards"
+Write-Host "Wrote $report_path with $($converted_standards.Count) standards and attestations"
 
 ### _report-website.yml: website title and navigation for this report
 
@@ -729,12 +756,28 @@ foreach ($part in $parts) {
 $site.Add("    - title: `"Requirements`"")
 $site.Add("      contents:")
 if ($requirements_page) { $site.Add("        - $requirements_page") }
-$site.Add("        # Every converted standard, in file-name order (leading zeros keep it numeric).")
-$site.Add("        - auto: `"requirements/Standard-*.qmd`"")
-if ($converted_qep.Count -gt 0) {
-    $site.Add("    - title: `"QEP`"")
-    $site.Add("      contents:")
-    foreach ($qep in $converted_qep) { $site.Add("        - $qep") }
+# Every converted standard, then every converted attestation, each in its own section.
+# The parts of one standard (2.1 and 2.2) sit together under "Standard 2: Governance".
+foreach ($kind in @("Standards", "Attestations")) {
+    $kind_numbers = @($converted_standards.Keys | Where-Object { (Test-Attestation $_) -eq ($kind -eq "Attestations") })
+    if ($kind_numbers.Count -eq 0) { continue }
+    $site.Add("        - section: $(Q $kind)")
+    $site.Add("          contents:")
+    $group = $null
+    foreach ($number in $kind_numbers) {
+        $info = $std_info[$number]
+        $this_group = if ($info -and $info.group) { "$($info.group.number)" } else { $null }
+        if ($this_group) {
+            if ($this_group -ne $group) {
+                $site.Add("            - section: $(Q "Standard $this_group`: $($info.group.title)")")
+                $site.Add("              contents:")
+            }
+            $site.Add("                - $($converted_standards[$number])")
+        } else {
+            $site.Add("            - $($converted_standards[$number])")
+        }
+        $group = $this_group
+    }
 }
 $site.Add("  navbar:")
 $site.Add("    left:")
@@ -743,10 +786,6 @@ $site.Add("        href: index.qmd")
 if ($requirements_page) {
     $site.Add("      - text: `"Requirements`"")
     $site.Add("        href: $requirements_page")
-}
-if ($converted_qep.Count -gt 0) {
-    $site.Add("      - text: `"QEP`"")
-    $site.Add("        href: $($converted_qep[0])")
 }
 $site.Add("    tools:")
 if ($help_page) {

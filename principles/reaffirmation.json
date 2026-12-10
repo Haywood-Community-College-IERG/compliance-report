@@ -1,274 +1,271 @@
 {
-  "edition": "Principles of Accreditation: The Standards for Accreditation and Reaffirmation, Draft 2",
-  "date": "2026-09-21",
-  "status": "Draft for public review. Board action targeted for December 2026. Implementation and compliance reporting timelines not yet announced.",
-  "source": "https://commissioncu.org/wp-content/uploads/2026/09/Standards-for-public-review-9-21-2026.pdf",
+  "edition": "Principles of Accreditation: The Standards for Accreditation and Reaffirmation",
+  "date": "2026-12",
+  "status": "Approved. 24 standards (Standard 2 is in two parts, 2.1 and 2.2) and 7 Accreditation Attestations (A through G).",
+  "source": "The Commission on Colleges and Universities, CommissionCU.org",
   "notes": [
-    "Draft 2 does not designate core requirements, so core_requirements is empty.",
-    "Draft 2 does not say which standards belong in a Fifth-Year Interim Report. report_standards lists every standard; trim it to the standards your report covers.",
-    "federal = true marks standards with an asterisk in the draft (aligned with Department of Education requirements or recommended by AIM).",
-    "The draft does not decide the future of the QEP.",
-    "text is each standard's wording from Draft 2, used to fill in the starter narratives."
+    "type is \"standard\" or \"attestation\". A standard's folder and Word file are named like \"Standard 02.1\"; an attestation's like \"Attestation A\".",
+    "group marks the parts of one standard: 2.1 and 2.2 are shown together under \"Standard 2: Governance\".",
+    "framing is the statement in italics before each standard, which says why the standard is included. It goes above the text in the starter narratives. Attestations have none.",
+    "text is the wording of the standard or attestation, used to fill in the starter narratives.",
+    "report_standards lists everything a Quality Assurance Report covers, in order. A Focused Report or Response Report narrows it with \"standards\" in report.json."
   ],
-  "core_requirements": [],
   "report_standards": [
-    "1",
-    "2",
-    "3.1",
-    "3.2",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "10",
-    "11",
-    "12",
-    "13",
-    "14",
-    "15",
-    "16",
-    "17",
-    "18",
-    "19",
-    "20",
-    "21",
-    "22",
-    "23",
-    "24",
-    "25",
-    "26",
-    "27",
-    "28",
-    "29",
-    "30",
-    "31"
+    "1", "2.1", "2.2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15",
+    "16", "17", "18", "19", "20", "21", "22", "23", "24",
+    "A", "B", "C", "D", "E", "F", "G"
   ],
   "standards": [
     {
       "number": "1",
+      "type": "standard",
       "title": "Integrity",
       "section": "Institutional Stability",
-      "federal": false,
+      "framing": "Integrity reflects an institution's commitment to honesty, transparency, ethical conduct, and accountability.",
       "text": "The institution operates with integrity in all matters."
     },
     {
-      "number": "2",
-      "title": "Institutional Mission",
+      "number": "2.1",
+      "type": "standard",
+      "title": "Governing Authority",
+      "group": { "number": "2", "title": "Governance" },
       "section": "Institutional Stability",
-      "federal": true,
-      "text": "The institution has a clearly defined and published educational mission, appropriate to the institution and credentials offered."
+      "framing": "The institution has a governing authority (for example, a governing board) responsible for the quality, integrity, and financial stability of the institution, to support the fulfillment of its mission.",
+      "text": "The institution demonstrates that the governing authority (a) exercises appropriate oversight, including mission review and fiduciary duties; (b) hires and evaluates the institution's CEO; (c) focuses on creating and approving governing policies; (d) protects institutional autonomy from undue influence; and (e) adheres to ethical standards."
     },
     {
-      "number": "3.1",
-      "title": "Governance: Shared Governance",
+      "number": "2.2",
+      "type": "standard",
+      "title": "Shared Governance",
+      "group": { "number": "2", "title": "Governance" },
       "section": "Institutional Stability",
-      "federal": false,
-      "text": "The institution publishes shared governance policies and procedures that (a) are clearly articulated, effectively communicated, and consistently followed, and (b) ensure a clear and appropriate distinction between the function of the board and the respective responsibilities of the administration and faculty to administer and implement policy."
+      "framing": "Shared governance strengthens institutional decision-making by ensuring appropriate participation of administrators, faculty, and other key constituencies.",
+      "text": "The institution publishes and implements shared governance policies that (a) are clearly articulated, effectively communicated, and consistently followed, and (b) ensure a clear and appropriate distinction between the function of the board and the respective responsibilities of the administration and faculty to administer and implement policy."
     },
     {
-      "number": "3.2",
-      "title": "Governance: Governing Authority",
+      "number": "3",
+      "type": "standard",
+      "title": "Executive Leadership",
       "section": "Institutional Stability",
-      "federal": false,
-      "text": "The institution has a governing authority (for example, a governing board) responsible for the institution's quality, integrity, and financial stability and for ensuring that its mission is accomplished. To that end, the institution demonstrates that the board (a) exercises appropriate oversight, including fiduciary duties, (b) hires and evaluates the institution's CEO, (c) focuses on creating and approving governing policies, (d) protects institutional autonomy from undue influence, and (e) adheres to ethical standards."
+      "framing": "Executive leadership provides strategic direction and organizational stewardship that guides the institution toward sustained success.",
+      "text": "The institution's CEO and administrative leadership team (a) possess the qualifications and authority necessary to execute institutional responsibilities effectively, and (b) have clearly defined roles and responsibilities that support mission fulfillment and student achievement."
     },
     {
       "number": "4",
-      "title": "Chief Executive Officer and Administrative Capacity",
+      "type": "standard",
+      "title": "Sound Institutional Planning",
       "section": "Institutional Stability",
-      "federal": true,
-      "text": "The institution has a chief executive officer whose primary responsibility is to lead the institution in fulfilling its mission and to ensure the achievement of student success. The institution demonstrates that (a) the CEO and administrative leadership team possess the qualifications and authority necessary to execute institutional responsibilities effectively and (b) the CEO's roles and responsibilities are clearly defined to support mission fulfillment and student achievement."
+      "framing": "The institution engages in systematic, integrated, and data-informed multi-year planning to enhance institutional effectiveness and ensure long-term sustainability and fulfill its mission.",
+      "text": "The institution demonstrates the plan (a) is approved by the governing authority; (b) has clearly articulated goals consistent with the institution's mission; (c) is reviewed regularly to determine the institution's progress toward attainment of its goals; (d) aligns deliberately to the institutional financial plan with realistic and clearly documented revenue and expenditure assumptions; and (e) is developed with the engagement of appropriate stakeholders."
     },
     {
       "number": "5",
-      "title": "Sound Institutional Planning",
+      "type": "standard",
+      "title": "Financial Stability",
       "section": "Institutional Stability",
-      "federal": false,
-      "text": "The institution demonstrates systematic, integrated, and data-informed multi-year planning to enhance institutional effectiveness and ensure long-term sustainability and mission fulfillment. Planning includes (a) an approved plan with clearly articulated goals consistent with the institution's mission, (b) a regular review of the plan to determine the institution's progress toward attainment of its goals, (c) a deliberate connection between the plan and an institutional financial plan grounded in realistic and clearly documented revenue and expenditure assumptions, and (d) engagement with appropriate stakeholders."
+      "framing": "Financial stability ensures the institution can fulfill its mission and meet its commitments to students.",
+      "text": "The institution (a) demonstrates financial stability and sufficient operational resources by providing multiple years of audited financial reports or Standard Review Reports, and additional supplementary documentation, if necessary; (b) demonstrates that it utilizes sound budgeting practices; and (c) operates with appropriate financial controls to ensure accurate and reliable financial management."
     },
     {
       "number": "6",
-      "title": "Financial Stability",
+      "type": "standard",
+      "title": "Control and Oversight of External Funds and Regulatory Compliance",
       "section": "Institutional Stability",
-      "federal": true,
-      "text": "The institution (a) demonstrates financial stability with sufficient financial resources for operations by providing multiple years of audited or independently reviewed financial statements and appropriate supplementary documentation, (b) demonstrates that it utilizes sound budgeting practices, and (c) operates with appropriate financial controls to ensure accurate and reliable financial management."
+      "framing": "Responsible stewardship of external funding and compliance with program responsibilities protect the institution's fiscal integrity and regulatory standing.",
+      "text": "The institution demonstrates that it (a) exercises appropriate financial control and oversight of externally funded and sponsored programs; (b) complies with all applicable federal and state program responsibilities; and (c) is in compliance with its program responsibilities under Title IV of the most recent Higher Education Act as amended, including required audits of Title IV and other financial aid programs."
     },
     {
       "number": "7",
-      "title": "Control and Oversight of External Funds and Regulatory Compliance",
+      "type": "standard",
+      "title": "Facilities, Infrastructure, and Safety",
       "section": "Institutional Stability",
-      "federal": true,
-      "text": "Responsible stewardship of external funding and compliance with program responsibilities protect the institution's fiscal integrity and regulatory standing. The institution demonstrates that it (a) exercises appropriate financial control and oversight of externally funded and sponsored programs, (b) complies with all applicable federal and state program responsibilities, and (c) complies with its program responsibilities under Title IV of the most recent Higher Education Act as amended, including required audits of Title IV and other financial aid programs."
+      "framing": "Adequate facilities and a safe, secure campus environment support learning, well-being, and institutional effectiveness.",
+      "text": "The institution demonstrates that it (a) provides adequate physical facilities and infrastructure to support its mission; (b) takes reasonable steps to ensure a healthy, safe, and secure environment for all members of the campus community; and (c) provides information on investigations by the U.S. Department of Education, Office of Civil Rights, for violations alleging sexual violence."
     },
     {
       "number": "8",
-      "title": "Facilities, Infrastructure, and Safety",
-      "section": "Institutional Stability",
-      "federal": true,
-      "text": "The institution demonstrates that it (a) provides adequate physical facilities and infrastructure to support its mission, (b) takes reasonable steps to ensure a healthy, safe, and secure environment for all members of the campus community, and (c) provides information on investigations by the U.S. Department of Education's Office of Civil Rights into alleged sexual violence."
+      "type": "standard",
+      "title": "Undergraduate Curriculum (General Education)",
+      "section": "Quality Education",
+      "framing": "The institution's educational programs include a general education component that addresses foundational knowledge, skills, and competencies to support lifelong learning, informed citizenship, and preparation for future employment and career adaptability.",
+      "text": "The institution demonstrates that the general education curriculum (a) is based on a coherent rationale; (b) constitutes a substantial component of required credit hours for the undergraduate degree; and (c) comprises a breadth of knowledge across multiple disciplines beyond what is required in the major."
     },
     {
       "number": "9",
-      "title": "Undergraduate Curriculum (General Education)",
+      "type": "standard",
+      "title": "Academic Program Content",
       "section": "Quality Education",
-      "federal": true,
-      "text": "The institution's educational programs include a general education component that (a) addresses foundational knowledge, skills, and competencies that support lifelong learning, informed citizenship, and preparation for future employment and career adaptability, (b) is based on a coherent rationale, (c) constitutes a substantial component of required credit hours for the undergraduate degree, and (d) provides a breadth of knowledge across several disciplines beyond what is required in the major."
+      "framing": "Academic programs provide students with a defined and purposeful course of study that leads to meaningful outcomes.",
+      "text": "The institution demonstrates that, at all credential levels, its academic programs (a) are compatible with the institutional mission; (b) are based upon fields of study appropriate to higher education; (c) embody a coherent course of study; (d) demonstrate a logical progression of higher order thinking, including progressively more advanced academic content and skills development for graduate and post-baccalaureate professional programs; and (e) are designed and revised with faculty input."
     },
     {
       "number": "10",
-      "title": "Academic Program Content",
+      "type": "standard",
+      "title": "Alignment for Workplace Success",
       "section": "Quality Education",
-      "federal": true,
-      "text": "The institution demonstrates that, at all credential levels, its academic programs (a) align with the institutional mission, (b) are based upon fields of study appropriate to higher education, (c) embody a coherent course of study, (d) demonstrate a logical progression of higher-order thinking, including progressively more advanced academic content and skills development for graduate and post-baccalaureate professional programs, and (e) are designed and revised with faculty input."
+      "framing": "Strengthening the connection between education and employment ensures that higher education remains relevant and prepares students for future careers.",
+      "text": "The institution (a) has a process to review its educational programs and transferable career competencies to strengthen their alignment with employment, workforce needs and/or industry standards, and (b) uses that review to inform the curriculum."
     },
     {
       "number": "11",
-      "title": "Alignment with Workforce Needs",
+      "type": "standard",
+      "title": "Definition of Credit Hour and Alternative Approaches",
       "section": "Quality Education",
-      "federal": true,
-      "text": "Strengthening the connection between education and employment ensures that higher education remains relevant and prepares students for future careers. The institution (a) has a process for reviewing its educational programs and transferable career competencies to strengthen their alignment with industry standards and workforce needs and (b) uses that evaluation to inform the curriculum."
+      "framing": "Defined and consistently applied measures of academic work ensure student and public confidence in the value of the credits and credentials awarded by the institution.",
+      "text": "The institution (a) makes public its definition of a \"credit hour\" and implements policies for the amount and level of credit awarded for its courses, regardless of format or mode of delivery, and (b) provides a clear rationale for the equivalencies to measure educational programs not based on credit hours."
     },
     {
       "number": "12",
-      "title": "Definition of Credit Hour and Alternative Approaches",
+      "type": "standard",
+      "title": "Program Length",
       "section": "Quality Education",
-      "federal": true,
-      "text": "The institution (a) makes public its definition of a \"credit hour\" and implements policies for governing the amount and level of credit awarded for its courses, regardless of programs not based on credit hours (e.g., direct assessment programs) and (b) provides an explanation of the equivalencies and includes the objectives of the credential offered."
+      "framing": "Credit hour requirements give a degree meaning by setting a consistent, recognizable measure of the learning and academic work a student must complete, which protects the value of the credential.",
+      "text": "At all credential levels, the institution demonstrates that its educational programs are of a length to ensure (a) achievement of the programs' student-learning outcomes, and (b) conformity to commonly accepted standards for the granting of the credentials, or an explanation of the changes made to the norm. Additionally, the institution (c) demonstrates that combined degree programs or reduced credit-hour programs are based upon the assessment of clear and evidence-based competencies."
     },
     {
       "number": "13",
-      "title": "Program Length",
+      "type": "standard",
+      "title": "Transfer Credits",
       "section": "Quality Education",
-      "federal": true,
-      "text": "At all credential levels, the institution demonstrates that its programs are of a length to ensure (a) achievement of the program's student learning outcomes and (b) conformity to commonly accepted standards for the granting of the credential. Additionally, the institution (c) demonstrates that combined degree programs or reduced credit-hour programs are based upon the assessment of clear and evidence-based competencies."
+      "framing": "Clear transfer-credit policies promote student mobility while maintaining academic quality and integrity.",
+      "text": "The institution (a) publishes and implements policies for evaluating and accepting credit not originating from the institution; (b) has processes designed to facilitate transfer to and from other institutions; and (c) has an approval process with involvement from those qualified to make necessary judgements, including determining academic quality. Additionally, the institution ensures (d) the credit awarded is comparable to a defined credit experience and is consistent with the institution's mission, and (e) that policies address credit awarded based on prior academic learning, experiential learning, competency-based assessments, and other alternative learning approaches."
     },
     {
       "number": "14",
-      "title": "Transfer Credits",
+      "type": "standard",
+      "title": "Assessment of Student Learning Outcomes",
       "section": "Quality Education",
-      "federal": true,
-      "text": "The institution (a) publishes and implements policies for evaluating and accepting credit not originating from the institution, (b) has processes designed to support the ease of transfer to and from other institutions, and (c) has an approval process with involvement from persons qualified to make necessary judgments, including determining academic quality. Additionally, the institution ensures (d) the credit awarded is comparable to a designated credit experience and is consistent with the institution's mission and (e) that policies address credit awarded based on prior academic or non-academic learning, experiential learning, competency-based assessments, and other alternative learning approaches."
+      "framing": "Assessment of student learning is a systematic process for evaluating educational effectiveness and supports continuous program improvement.",
+      "text": "For each of its educational programs, including General Education, the institution (a) identifies specific, measurable student-learning outcomes which describe the knowledge, skills, and/or competencies students are expected to achieve upon successful completion. Additionally, the institution (b) periodically reviews program-level student-learning outcomes to ensure they remain current, relevant, and, where applicable, aligned with professional standards, licensure or certification student learning outcomes, and (c) provides examples of program improvements driven by the institution's assessment process."
     },
     {
       "number": "15",
-      "title": "Assessment of Student Learning Outcomes",
+      "type": "standard",
+      "title": "Distance, Correspondence, Off-Campus Sites, and Direct Assessment",
       "section": "Quality Education",
-      "federal": true,
-      "text": "For each of its educational programs, the institution (a) identifies specific, measurable student learning outcomes which describe the knowledge, skills, or competencies students are expected to achieve upon successful completion, (b) periodically reviews program-level student-learning outcomes to ensure they remain current, relevant, and, where applicable, aligned with professional standards, licensure or certification requirements, and (c) provides examples of the periodic processes used to determine whether students are achieving the identified program outcomes."
+      "framing": "An institution that possesses off-campus instructional sites, branch campuses, or provides instruction at additional locations beyond the main campus, and/or institutions that provide distance, correspondence, or direct assessment must include quality assurance information about those sites and modes of delivery.",
+      "text": "Institutions must demonstrate (a) the quality and integrity of all offerings and all locations, and (b) include information on all sites and all delivery methods under all appropriate standards and policies. Furthermore, the institution demonstrates (c) that safeguards are in place to ensure that the student who registers in a distance or correspondence course is the same student who participates in and receives credit for the course, and (d) that students are notified at the time of registration or enrollment of any projected additional expenses associated with verification of their identity."
     },
     {
       "number": "16",
-      "title": "Distance, Correspondence, and Direct Assessment",
+      "type": "standard",
+      "title": "Research Integrity",
       "section": "Quality Education",
-      "federal": true,
-      "text": "The institution that offers distance, correspondence, or direct assessment education demonstrates (a) the quality and integrity of these offerings, (b) affirms the inclusion of these offerings under all appropriate standards and policies included in the compliance submissions, (c) that the student who registers for a distance or correspondence course is the same student who participates in and receives credit for the course, and (d) that students are notified at the time of registration or enrollment of any projected additional expenses associated with verification of their identity."
+      "framing": "Research conducted with integrity strengthens both the credibility of an institution and the knowledge it contributes to the disciplines.",
+      "text": "The institution demonstrates, as appropriate to its mission, that it (a) promotes sound research practices among faculty, staff, and students engaged in research activity, and (b) monitors and addresses the ethical quality of research practices."
     },
     {
       "number": "17",
-      "title": "Institutional Credits for Graduation",
+      "type": "standard",
+      "title": "Sufficient Faculty to Deliver Quality Programs",
       "section": "Quality Education",
-      "federal": false,
-      "text": "The institution demonstrates that at least 25% of the credit hours required for undergraduate credentials and 33% of the credit hours required for graduate-level degrees are earned through instruction offered by the institution awarding that credential. Institutions making an exception to the credit hours required will provide an explanation."
+      "framing": "Faculty expertise and adequate faculty staffing are foundational to the strength and effectiveness of educational programs.",
+      "text": "The institution demonstrates that its educational programs are supported by a sufficient number of qualified faculty to assure program quality, content currency, and assessment of learning effectiveness."
     },
     {
       "number": "18",
-      "title": "Research Integrity",
+      "type": "standard",
+      "title": "Faculty Qualifications and Evaluation",
       "section": "Quality Education",
-      "federal": true,
-      "text": "The institution demonstrates that it (a) implements policies and documents procedures that promote sound research practices among faculty, staff, and students engaged in research activity and (b) provides internal mechanisms for identifying and remediating questionable research practices that are inconsistent with discipline-specific and professional norms."
+      "framing": "Faculty expertise and effectiveness are fundamental to the quality of the student learning experience.",
+      "text": "The institution demonstrates that it implements policies and documents procedures for approval of faculty qualifications that support (a) quality learning experience for students at all credential levels. In instances where an exception to policy is made, the institution (b) provides a clear rationale for each exception, including documenting the decision-making process. Additionally, (c) the faculty are regularly evaluated on the performance of their roles and/or defined performance criteria as established by the institution."
     },
     {
       "number": "19",
-      "title": "Sufficient Faculty to Deliver Quality Programs",
+      "type": "standard",
+      "title": "Academic Freedom",
       "section": "Quality Education",
-      "federal": true,
-      "text": "The institution implements policies and procedures to ensure that its educational programs are sufficiently supported by qualified faculty who assure program quality, content currency, and assessment of learning effectiveness."
+      "framing": "Academic freedom enables faculty and students to pursue, examine, and communicate ideas essential to teaching, scholarship, and intellectual inquiry.",
+      "text": "The institution publishes and implements clearly articulated policies and procedures for preserving and protecting academic freedom."
     },
     {
       "number": "20",
-      "title": "Faculty Qualifications and Evaluation",
-      "section": "Quality Education",
-      "federal": true,
-      "text": "The institution demonstrates that it (a) implements policies and documents procedures for approval of faculty qualifications that support a high-quality learning experience for students at all credential levels. In instances where an exception to policy is made, the institution (b) provides a clear rationale for the exception and documents the decision-making process, including the alternative credentials or experiences accepted. Additionally, (c) the faculty are regularly evaluated on the performance of their roles or defined performance criteria as established by the institution."
+      "type": "standard",
+      "title": "Student Success and Achievement for Institutions and Educational Programs",
+      "section": "Student Success",
+      "framing": "Institutions use student success and achievement data to identify barriers and improve success outcomes.",
+      "text": "The institution and each educational program, regardless of mode of delivery or location where the program is delivered, (a) utilize multiple student success and achievement metrics and measure the results against established goals; (b) evaluate and report success toward achievement of the goals; and (c) discuss strategies the institution implemented to improve student success."
     },
     {
       "number": "21",
-      "title": "Academic Freedom",
-      "section": "Quality Education",
-      "federal": true,
-      "text": "The institution publishes and implements clearly articulated policies and procedures for preserving and protecting the faculty's academic freedom."
+      "type": "standard",
+      "title": "Student and Academic Support Services",
+      "section": "Student Success",
+      "framing": "Student and academic support services provide essential scaffolding necessary for student success and institutional mission attainment.",
+      "text": "The institution provides (a) academic and student support services appropriate to the students it serves; (b) library, learning information resources and services consistent with the mission; (c) information and guidance to assist students in understanding debt, loan repayment, and financial management; and (d) assistance to students with post-completion transitions appropriate to the programs offered."
     },
     {
       "number": "22",
-      "title": "Student Success and Achievement for Institutions and Programs",
+      "type": "standard",
+      "title": "Student Rights and Written Complaints",
       "section": "Student Success",
-      "federal": true,
-      "text": "The institution (a) identifies measures of student success and achievement, disaggregated based upon the mission and nature of the students it serves. The institution and its programs (inclusive of distance, correspondence, and direct assessments) (b) select a key student completion indicator and additional measures of student achievement drawn from multiple categories so that no single metric stands in for overall performance, (c) evaluate and report success on progress toward achievements, and (d) implement strategies to strengthen student success where possible."
+      "framing": "Student rights and meaningful avenues for addressing concerns foster fairness, accountability, and trust within the institution.",
+      "text": "The institution has broadly disseminated clear, appropriate, and published (a) statements of student rights and responsibilities and (b) procedures for addressing written student complaints. The institution (c) demonstrates that it fairly administers those policies and procedures when resolving student complaints, and (d) maintains a record of student complaints that The Commission can access upon request."
     },
     {
       "number": "23",
-      "title": "Student and Academic Support Services",
+      "type": "standard",
+      "title": "Intellectual Pluralism",
       "section": "Student Success",
-      "federal": true,
-      "text": "Student and academic support services provide essential scaffolding necessary for student success and attainment of the institutional mission. The institution provides (a) academic and student support services appropriate to the students it serves, (b) library, learning, and information resources and services consistent with the mission, (c) information and guidance to assist students in understanding debt, loan repayment, and financial management, and (d) assistance to students with post-completion transitions appropriate to the programs offered."
+      "framing": "Exposure to diverse viewpoints strengthens learning, critical thinking, and the pursuit of knowledge.",
+      "text": "The institution (a) publishes and implements policies designed to support, promote, and prioritize intellectual diversity and affirm the respectful, civil exchange of ideas and viewpoints; and (b) periodically measures student and faculty perceptions of the range of viewpoints and perspectives."
     },
     {
       "number": "24",
-      "title": "Student Rights and Written Complaints",
-      "section": "Student Success",
-      "federal": true,
-      "text": "The institution has broadly disseminated clear, appropriate, and published (a) statements of student rights and responsibilities and (b) procedures for addressing student written complaints. The institution (c) demonstrates that it fairly administers those policies and procedures when resolving student complaints and (d) maintains a record of student complaints that The Commission can access upon request."
-    },
-    {
-      "number": "25",
-      "title": "Intellectual Pluralism",
-      "section": "Student Success",
-      "federal": true,
-      "text": "The institution (a) publishes policies designed to support, promote, and prioritize intellectual diversity and affirm the respectful, civil exchange of ideas and viewpoints and (b) periodically measures student and faculty perceptions on the range of viewpoints and perspectives offered by the institution or program."
-    },
-    {
-      "number": "26",
-      "title": "Protection of Privacy and Integrity of Student Records",
-      "section": "Student Success",
-      "federal": true,
-      "text": "The institution demonstrates that it takes reasonable measures to protect the privacy, security, and integrity of students' records."
-    },
-    {
-      "number": "27",
+      "type": "standard",
       "title": "Transparency in Admissions and Institutional Representation",
       "section": "Student Success",
-      "federal": true,
-      "text": "The institution (a) publishes and implements admissions policies consistent with its mission, (b) publishes advertising materials and provides recruitment materials that accurately represent the institution's programs and admissions practices and policies, and (c) ensures that independent agents or contractors used for recruiting purposes and for admission activities are governed by the same principles and policies as institutional employees."
+      "framing": "Admissions policies that are clear and aligned with the institution's mission enable prospective students to make informed decisions and to enroll with a realistic understanding of their academic opportunities.",
+      "text": "The institution (a) publishes and implements admissions policies consistent with its mission; (b) publishes advertising materials and provides recruitment materials that accurately represent the institution's programs and admissions practices and policies; and (c) ensures that independent agents or contractors used for recruiting purposes and for admission activities are governed by the same principles and policies as institutional employees."
     },
     {
-      "number": "28",
+      "number": "A",
+      "type": "attestation",
+      "title": "Institutional Mission",
+      "section": "Accreditation Attestations",
+      "text": "The institution has a clearly defined and published educational mission, appropriate to the institution and credentials offered."
+    },
+    {
+      "number": "B",
+      "type": "attestation",
+      "title": "Institutional Credits for Graduation",
+      "section": "Accreditation Attestations",
+      "text": "The institution demonstrates that at least 25% of the credit hours required for undergraduate degrees and 33% of the credit hours required for graduate-level degrees are earned through instruction offered by the institution awarding that credential. An institution making an exception to the required credit hours will provide a clear rationale."
+    },
+    {
+      "number": "C",
+      "type": "attestation",
+      "title": "Protection of Privacy and Integrity of Student Records",
+      "section": "Accreditation Attestations",
+      "text": "The institution (a) demonstrates that it takes reasonable measures to protect the privacy, security, and integrity of student records, and (b) explains steps that will be taken if there is a breach of privacy or security."
+    },
+    {
+      "number": "D",
+      "type": "attestation",
       "title": "Publicly Disclosed Information",
-      "section": "Student Success",
-      "federal": true,
-      "text": "The institution provides evidence that academic calendars, grading policies, cost of attendance, refund policies, and academic catalogs are published, accurate, and accessible to meet the needs of prospective, current, and former students."
+      "section": "Accreditation Attestations",
+      "text": "The institution provides evidence that it publishes accurate and accessible academic calendars, grading policies, cost of attendance, refund policies, and academic catalogs that are accurate and accessible to meet the needs of prospective, current, and former students."
     },
     {
-      "number": "29",
-      "title": "Accreditation Status and Reporting Changes",
-      "section": "",
-      "federal": true,
-      "text": "The institution (a) accurately represents its accreditation status and publishes the name, address, telephone number, and website address of SACSCOC in accordance with SACSCOC requirements and federal policy; and (b) ensures that all its branch campuses include the name of that institution and make clear that their accreditation depends on the parent campus's continued accreditation."
+      "number": "E",
+      "type": "attestation",
+      "title": "Status and Reporting Changes",
+      "section": "Accreditation Attestations",
+      "text": "The institution (a) accurately represents its accreditation status and publishes the name, address, telephone number, and website address of The Commission in accordance with the requirements and federal policy, and (b) ensures that all its branch campuses include the name of that institution and make clear that their accreditation depends on the continued accreditation of the parent campus."
     },
     {
-      "number": "30",
+      "number": "F",
+      "type": "attestation",
       "title": "Representation to Other Agencies",
-      "section": "",
-      "federal": true,
-      "text": "The institution (a) represents itself accurately to all U.S. Department of Education recognized accrediting agencies with which it holds accreditation and (b) informs The Commission and other agencies of any change of accreditation status, including the imposition of public sanctions."
+      "section": "Accreditation Attestations",
+      "text": "The institution (a) represents itself accurately to all U.S. Department of Education recognized accrediting agencies with which it holds accreditation, and (b) informs The Commission and those agencies of any change of accreditation status, including the imposition of public sanctions."
     },
     {
-      "number": "31",
+      "number": "G",
+      "type": "attestation",
       "title": "Compliance with New Policy or Obligations",
-      "section": "",
-      "federal": false,
-      "text": "The institution complies with Commission policy statements that pertain to new or additional institutional obligations that may arise, including Substantive Change requirements that are not part of the standards in the current Principles of Accreditation."
+      "section": "Accreditation Attestations",
+      "text": "The institution complies with The Commission's policy statements that pertain to new or additional institutional obligations that may arise, including all Substantive Change requirements, which are not part of the standards in the current Principles of Accreditation."
     }
   ]
 }

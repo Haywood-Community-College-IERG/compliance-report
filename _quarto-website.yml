@@ -1,7 +1,7 @@
 # Website profile: quarto render --profile=website
 #
-# The title, sidebar, navbar items, and footer depend on the report (Fifth-Year or
-# reaffirmation) and on which documents were converted, so ConvertFrom-Docx-To-Md.ps1
+# The title, sidebar, navbar items, and footer depend on the report (Quality Assurance,
+# Focused, or Response) and on which documents were converted, so ConvertFrom-Docx-To-Md.ps1
 # writes them to _report-website.yml, which _quarto.yml merges in (metadata-files
 # only works in the main _quarto.yml, not in a profile file).
 project:

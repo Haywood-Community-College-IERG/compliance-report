@@ -1,0 +1,69 @@
+{
+  "report": "quality-assurance",
+  "step": 1,
+  "response": false,
+  "description": "Step 1 of reaffirmation: the Quality Assurance Report. The institution responds to every standard and attestation. The Off-Site Committee reviews it and rates each one Met or Not Met (step 2, the Off-Site Report).",
+  "principles_file": "principles/reaffirmation.json",
+  "titles": {
+    "report": "Quality Assurance Report",
+    "website": "Quality Assurance Report",
+    "pdf_file": "Quality-Assurance-Report",
+    "requirements_heading": "Standards and Attestations"
+  },
+  "judgment": "☐ Met ☐ Not Met",
+  "framing": true,
+  "documents": [
+    "Overview",
+    "Leadership",
+    "Substantive Changes",
+    "Support"
+  ],
+  "copy_files": [
+    "Signatures.pdf",
+    "Summary.pdf"
+  ],
+  "parts": [
+    {
+      "document": "index"
+    },
+    {
+      "document": "Overview"
+    },
+    {
+      "document": "Leadership"
+    },
+    {
+      "document": "Support"
+    },
+    {
+      "heading": "Signatures Attesting to Compliance",
+      "pdf": "Signatures.pdf",
+      "alt": "Signed page attesting to the institution's compliance and the accuracy of this report"
+    },
+    {
+      "document": "Substantive Changes"
+    },
+    {
+      "heading": "Standards",
+      "standards": true
+    },
+    {
+      "heading": "Accreditation Attestations",
+      "attestations": true
+    },
+    {
+      "heading": "Institutional Summary Form",
+      "pdf": "Summary.pdf",
+      "alt": "Completed Institutional Summary Form prepared for The Commission's reviews"
+    }
+  ],
+  "templates": {
+    "Other Supporting Documents": [
+      "Welcome - Website.docx",
+      "Welcome - PDF.docx",
+      "Overview.docx",
+      "Leadership.docx",
+      "Substantive Changes.docx"
+    ]
+  }
+}

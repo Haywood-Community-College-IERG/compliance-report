@@ -7,7 +7,7 @@ custom-style attributes. This filter turns those styles into links and lists:
 
   Link to Artifact (and its Assessment, Review, Job Description, Resume variants)
       -> a link to the evidence PDF, also added to the standard's Sources list
-  Link to Standard -> a link to another standard (or a section of one)
+  Link to Standard -> a link to another standard or attestation (or a section of one)
   Unit Code        -> remembered for Assessment and Review artifact names, then removed
   Sources          -> the numbered list of every evidence file linked in the standard
   Hyperlink        -> a Word hyperlink to the evidence store, rewritten to the local copy
@@ -34,17 +34,14 @@ local opt = {
     target = "_blank",
     -- Add #page=N to artifact links when the text ends with " - Page N".
     page = false,
-    -- JSON file with the standards and core requirements for this edition of the Principles.
-    principles_file = "principles/reaffirmation.json",
-
     sources_style = "Sources",
     sources_path = "documents",
     sources_sorted = true,
     sources_as_filename = false,
 
     standards_path = "requirements",
-    -- Suffix on file and folder names of core requirements, e.g. " (CR)".
-    standards_core_suffix = "",
+    -- Paragraph style of the framing statement above a standard's text; shown in italics.
+    framing_style = "Framing",
 
     link_to_artifact_style = "Link to Artifact",
     link_standard_style = "Link to Standard",
@@ -83,10 +80,6 @@ local opt = {
     -- Spoken after links that open a new tab (HTML only). Set to "" to turn off.
     new_tab_note = " (opens in a new tab)",
 
-    -- LaTeX only: the part number to give the QEP.
-    qep_part_content = "QEP",
-    qep_part_number = 99,
-
     -- "debug" logs every trace category; otherwise only those in trace_options.
     debug_lua = "",
     trace_options = {},
@@ -104,6 +97,10 @@ local retired = {
     sources_html_open = true, sources_html_start = true, sources_html_end = true, sources_html_close = true,
     sources_pdf_open = true, sources_pdf_start = true, sources_pdf_end = true, sources_pdf_close = true,
     name = true,
+    -- The QEP went away with the Fifth-Year Interim Report.
+    qep_part_content = true, qep_part_number = true,
+    -- There are no core requirements now, and the filter no longer reads the principles file.
+    principles_file = true, standards_core_suffix = true,
 }
 
 ----------------------------------------------------------------------------
@@ -115,11 +112,10 @@ local project_dir = "."
 local input_dir = "."
 local to_root = "."           -- relative path from the input file's folder to the project folder
 
-local core_standards = {}     -- set of "Standard 06.1" style names
 local trace_set = {}
 local trace_all = false
 
--- The standard (level-1 heading) currently being processed.
+-- The standard or attestation (level-1 heading) currently being processed.
 local chapter = {
     heading = "",       -- "Standard 3.1"
     heading_zero = "",  -- "Standard 03.1"
@@ -157,6 +153,12 @@ end
 
 local function starts_with(s, prefix)
     return s:sub(1, #prefix) == prefix
+end
+
+-- A standard ("Standard 2.1") or an attestation ("Attestation A"): each has its own page,
+-- evidence folder, and Sources list.
+local function is_requirement(name)
+    return starts_with(name, "Standard") or starts_with(name, "Attestation")
 end
 
 local function slashes(path)
@@ -241,8 +243,6 @@ local function meta_value(v)
     return stringify(v)
 end
 
-local explicit = {}   -- options set in _quarto.yml
-
 local function set_option(key, value)
     key = aliases[key] or key
     if retired[key] then
@@ -262,24 +262,7 @@ local function set_option(key, value)
         value = { value }
     end
     opt[key] = value
-    explicit[key] = true
     trace("META", key .. " = " .. (type(value) == "table" and table.concat(value, ", ") or tostring(value)))
-end
-
--- report.json (written by Setup-Report.ps1) names the principles file for this report.
--- It is used unless _quarto.yml sets principles_file.
-local function principles_from_report()
-    local fh = io.open(pandoc.path.join({ project_dir, "report.json" }), "r")
-    if fh == nil then
-        return
-    end
-    local text = fh:read("a")
-    fh:close()
-    local ok, report = pcall(pandoc.json.decode, text, false)
-    if ok and type(report) == "table" and type(report.principles_file) == "string" and report.principles_file ~= "" then
-        opt.principles_file = report.principles_file
-        trace("META", "principles_file from report.json = " .. report.principles_file)
-    end
 end
 
 local function read_options(meta)
@@ -301,43 +284,8 @@ local function read_options(meta)
         end
     end
 
-    if not explicit.principles_file then
-        principles_from_report()
-    end
-
-    -- "\\{ }(CR)" was the old way to get a leading space past YAML and pandoc.
-    opt.standards_core_suffix = opt.standards_core_suffix:gsub("{(.+)}", "%1")
     opt.sources_path = project_relative(opt.sources_path)
     opt.standards_path = project_relative(opt.standards_path)
-    opt.principles_file = project_relative(opt.principles_file)
-end
-
-local function load_core_standards()
-    core_standards = {}
-    local path = opt.principles_file
-    if not pandoc.path.is_absolute(path) then
-        path = pandoc.path.join({ project_dir, path })
-    end
-    local fh = io.open(path, "r")
-    if fh == nil then
-        warn("principles file not found (" .. path .. "); no core requirements set")
-        return
-    end
-    local text = fh:read("a")
-    fh:close()
-
-    local ok, principles = pcall(pandoc.json.decode, text, false)
-    if not ok or type(principles) ~= "table" then
-        warn("could not read principles file (" .. path .. ")")
-        return
-    end
-    for _, num in ipairs(principles.core_requirements or {}) do
-        core_standards[insert_zero("Standard ", "Standard " .. tostring(num))] = true
-    end
-end
-
-local function is_core(name)
-    return core_standards[name] == true
 end
 
 -- Build a link. Links that open a new tab get rel="noopener" and, for screen readers,
@@ -476,12 +424,8 @@ local function link_to_artifact(el, kind)
     end
     local file = dashes(base .. ".pdf")
 
-    -- Evidence subfolder for this standard, with the core suffix if it is a core requirement.
-    local sub_dir = chapter.sources_sub
-    if sub_dir ~= "" and is_core(sub_dir) then
-        sub_dir = sub_dir .. opt.standards_core_suffix
-    end
-    sub_dir = dashes(sub_dir)
+    -- Evidence subfolder for this standard.
+    local sub_dir = dashes(chapter.sources_sub)
 
     local check_dir = slashes(pandoc.path.normalize(pandoc.path.join({ project_dir, opt.sources_path, sub_dir })))
     local listing = dir_files(check_dir)
@@ -520,21 +464,11 @@ local function link_to_standard(el)
 
     local target
     if fmt == "html" then
-        -- Find the standard's page, which may carry the core requirement suffix.
-        local base = dashes(name_zero)
-        local suffix = dashes(opt.standards_core_suffix)
+        -- Find the standard's page.
+        local found = dashes(name_zero)
         local dir = slashes(pandoc.path.join({ project_dir, opt.standards_path }))
-        local files = dir_files(dir).files
-        local found = nil
-        for _, candidate in ipairs({ base, base .. suffix }) do
-            if files[candidate .. ".qmd"] then
-                found = candidate
-                break
-            end
-        end
-        if found == nil then
-            warn("Standard file not found (" .. where() .. " - " .. base .. ")")
-            found = base
+        if not dir_files(dir).files[found .. ".qmd"] then
+            warn("Standard file not found (" .. where() .. " - " .. found .. ")")
         end
         local prefix = ""
         if chapter.heading == "" then
@@ -598,11 +532,9 @@ local function Meta(meta)
         trace_set[category] = true
     end
 
-    load_core_standards()
-
     -- Pages that are not standards use the file name for their evidence folder.
     chapter.sources_sub = pandoc.path.split_extension(pandoc.path.filename(quarto.doc.input_file))
-    if not starts_with(chapter.sources_sub, "Standard") then
+    if not is_requirement(chapter.sources_sub) then
         chapter.sources_sub = ""
     end
     return meta
@@ -623,7 +555,7 @@ local function Header(el)
 
     if el.level == 1 then
         local text = stringify(el.content)
-        if starts_with(text, "Standard ") then
+        if starts_with(text, "Standard ") or starts_with(text, "Attestation ") then
             chapter.heading = text
             chapter.heading_zero = insert_zero("Standard ", text)
             chapter.id = standard_id(chapter.heading_zero)
@@ -640,11 +572,6 @@ local function Header(el)
         sources_seen = {}
         trace("HEADER 1", text .. " (" .. chapter.id .. ")")
 
-        -- LaTeX books only: number the QEP part to match the SACSCOC outline.
-        if fmt == "latex" and text == opt.qep_part_content then
-            return pandoc.RawBlock("latex",
-                "\\setcounter{part}{" .. (opt.qep_part_number - 1) .. "}\n\\part{" .. opt.qep_part_content .. "}")
-        end
         return el
     end
 
@@ -776,8 +703,17 @@ local function split_sources(el)
 end
 
 local function Div(el)
-    if custom_style(el) == opt.sources_style then
+    local style = custom_style(el)
+    if style == opt.sources_style then
         return sources_block(), false
+    elseif style == opt.framing_style then
+        -- The framing statement is in italics, as it is in the Principles.
+        el.content = el.content:walk({
+            Para = function(para)
+                return pandoc.Para({ pandoc.Emph(para.content) })
+            end,
+        })
+        return el
     end
     return nil
 end
@@ -818,7 +754,7 @@ local function Str(el)
 end
 
 -- In the single-document PDF, a link to a standard that is not in the report (common in
--- a response report, which covers only the cited standards) has no target, and Typst
+-- a Focused Report or Response Report, which cover only some standards) has no target, and Typst
 -- stops with an error. Turn those links into plain text and say so.
 local function drop_dangling_links(doc)
     if fmt ~= "typst" and fmt ~= "latex" then
@@ -842,8 +778,8 @@ local function drop_dangling_links(doc)
     })
 end
 
--- In the single-document PDF, each standard sits under its part ("Part 3. Institutional
--- Assessment of Compliance"), so ConvertFrom-Docx-To-Md.ps1 wraps each standard in a
+-- In the single-document PDF, each standard sits under its part ("Standards" or
+-- "Accreditation Attestations"), so ConvertFrom-Docx-To-Md.ps1 wraps each standard in a
 -- "shift-headings" div. Move those headings down one level (Standard 1 becomes Heading 2,
 -- Judgment Heading 3, and so on) so the PDF's structure, contents, and bookmarks nest
 -- correctly. Second-level headings outside the standards are kept out of the contents,

@@ -6,7 +6,7 @@ profile:
 # The language of the report. Screen readers use it to pick a voice, and PDF/UA requires it.
 lang: en-US
 
-# The website title and navigation for this report (Fifth-Year or reaffirmation).
+# The website title and navigation for this report (Quality Assurance, Focused, or Response).
 # ConvertFrom-Docx-To-Md.ps1 writes this file from report.json.
 metadata-files:
   - _report-website.yml
@@ -18,12 +18,6 @@ filters:
 # Options for the accreditation filter (_extensions/accreditation/accreditation.lua).
 # Every option is shown with its default; uncomment one to change it.
 accreditation:
-
-  ### PRINCIPLES ###
-  # JSON file (relative to the project folder) that lists the standards and core
-  # requirements for the edition of the Principles being reported on. Normally taken
-  # from report.json (see Setup-Report.ps1); set it here only to override that.
-  # principles_file: "principles/reaffirmation.json"
 
   ### LINKS TO ARTIFACTS ###
   # Word character style for links to evidence. All artifacts should be PDFs.
@@ -57,7 +51,7 @@ accreditation:
   sources_as_filename: true
 
   ### LINKS TO STANDARDS ###
-  # Word character style for links to other standards.
+  # Word character style for links to other standards and attestations.
   link_standard_style: "Link to Standard"
 
   # Word character styles for job descriptions and resumes. The linked file is named
@@ -68,12 +62,9 @@ accreditation:
   # Folder that holds the converted standards.
   # standards_path: "requirements"
 
-  # Suffix on the file and folder names of core requirements, such as " (CR)".
-  # standards_core_suffix: ""
-
-  ### PDF (LaTeX only) ###
-  qep_part_content: "Impact Report of the Quality Enhancement Plan"
-  qep_part_number: 5
+  # Word paragraph style of the framing statement above a standard's text (shown in italics).
+  # To leave the framing statements out of the report, set "framing": false in report.json.
+  # framing_style: "Framing"
 
   ### TROUBLESHOOTING ###
   # "debug" logs every step; run with: quarto render --log-level debug

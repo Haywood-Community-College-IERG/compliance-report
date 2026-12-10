@@ -1,9 +1,20 @@
-The `compliance-report` repository is the scaffolding needed to create a Quarto project for compiling compliance reports for accreditation with the Southern Association of Colleges and Schools Commission on Colleges (SACSCOC). It builds a website and an accessible PDF from Word documents, for either report:
+The `compliance-report` repository is the scaffolding needed to create a Quarto project for compiling accreditation reports for The Commission on Colleges and Universities (formerly SACSCOC). It builds a website and an accessible PDF from Word documents.
 
-- **Fifth-Year Interim Report**: a Fifth-Year Compliance Certification for selected standards, plus the Impact Report of the Quality Enhancement Plan.
-- **Reaffirmation (10-year) Compliance Certification**: every standard, in the four parts of the Compliance Certification.
+The reports follow the *Principles of Accreditation: The Standards for Accreditation and Reaffirmation*: 24 standards (Standard 2 has two parts, 2.1 and 2.2) and seven Accreditation Attestations (A through G). There is no longer a Fifth-Year Interim Report.
 
-You choose one when you set up a clone (see [Set up the report](#set-up-the-report)).
+Reaffirmation has five steps. The institution writes three of them, and this project builds each one:
+
+| Step | Report | Who writes it | What it covers |
+|---|---|---|---|
+| 1 | **Quality Assurance Report** | The institution | Every standard and attestation. |
+| 2 | Off-Site Report | The Off-Site Committee | Rates each standard Met or Not Met. |
+| 3 | **Focused Report** | The institution | Only the standards rated Not Met in step 2. |
+| 4 | On-Site Report | The On-Site Committee | |
+| 5 | **Response Report** | The institution | Only the standards rated Not Met in step 4. |
+
+In a Focused Report or Response Report, each narrative has a **Review Team Comments** paragraph between the text of the standard and the Judgment, for the committee's comments on that standard.
+
+You choose the step when you set up a clone, and run setup again to move on to the next one (see [Set up the report](#set-up-the-report)).
 
 ## Prerequisites
 
@@ -45,7 +56,7 @@ If you have never cloned a repository before, you can clone the repository by do
 
 ## Set up the report
 
-Each clone builds one report. After cloning, run:
+A clone builds one report at a time. After cloning, run:
 
 ```
 Setup-Report.bat
@@ -53,47 +64,67 @@ Setup-Report.bat
 
 It asks:
 
-1. **Which report:** Fifth-Year Interim Report, or reaffirmation (10-year) Compliance Certification.
-2. **Whether it is a response report:** one that answers a review committee's findings for only the standards it cited. For reaffirmation this is the Focused Report. If it is, it asks for the cited standard numbers.
-3. **The source folder:** where the Word documents and evidence are.
-4. **The institution's name.**
+1. **Which report:** the Quality Assurance Report (step 1), the Focused Report (step 3), or the Response Report (step 5).
+2. **The source folder:** where the Word documents and evidence are.
+3. **The institution's name.**
+4. **For a Focused Report or Response Report, which standards and attestations the committee rated Not Met.** Type them with commas between, such as `2.1, 11, A`. Typing `2` means both 2.1 and 2.2.
 
 You can also give the answers on the command line:
 
 ```
-pwsh .\Setup-Report.ps1 -Report reaffirmation -Response:$false -SourcePath "C:\Users\me\SACSCOC Reaffirmation" -Institution "Haywood Community College"
-pwsh .\Setup-Report.ps1 -Report fifth-year -Response -Standards 5.4,8.1,10.5 -SourcePath "C:\Users\me\SACSCOC Fifth Year Report" -Institution "Haywood Community College"
+pwsh .\Setup-Report.ps1 -Report quality-assurance -SourcePath "C:\Users\me\Quality Assurance Report" -Institution "Haywood Community College"
 ```
+
+### Move on to the next step
+
+When the Off-Site Report arrives, run setup again with the next report and the standards rated Not Met:
+
+```
+Setup-Report.bat -Report focused -Standards 2.1,11,A
+```
+
+After the On-Site Report, do the same with `-Report response`. Setup then:
+
+- keeps the institution's details and the file naming settings;
+- saves the old settings as `report.quality-assurance.json` (or `report.focused.json`);
+- makes a new source folder next to the last one (for example `Focused Report` beside `Quality Assurance Report`), with a narrative for only the standards and attestations you listed. Each has the Review Team Comments paragraph, ready for the committee's comments;
+- starts Other Supporting Documents and Support Files as copies of the last step's, so your welcome page, logo, and contact details carry over.
+
+The last step's source folder is not changed. The narratives in the new folder start empty, because a Focused Report or Response Report answers the committee's comments instead of repeating the earlier narrative.
+
+### What Setup builds
 
 If the source folder is missing or empty, Setup builds it:
 
-- **A folder for each standard** in the report (only the cited ones for a response report), named like `Standard 03.1`, holding:
-  - `Standard 03.1.docx`: a starter narrative from `to_copy/Standard Narrative.docx`, with the standard's number, title, and text (from the principles file) filled in, and Judgment, Narrative, and Sources sections. The Judgment choices are Word checkboxes: click one to check it (☐ becomes ☒). Response reports also get a paragraph for the review committee's comments.
+- **A folder for each standard and attestation** in the report (only those rated Not Met for a Focused Report or Response Report), named like `Standard 02.1` or `Attestation A`, holding:
+  - `Standard 02.1.docx`: a starter narrative from `to_copy/Standard Narrative.docx`, with the number, title, framing statement, and text (from the principles file) filled in, and Judgment, Narrative, and Sources sections. The Judgment choices, Met and Not Met, are Word checkboxes: click one to check it (☐ becomes ☒). In a Focused Report or Response Report, a **Review Team Comments** paragraph sits between the text of the standard and the Judgment.
   - `_Artifacts`: the evidence PDFs the narrative links to.
   - `_NotUsed`: files you want to keep but not use. The report ignores this folder.
 - **Other Supporting Documents**, with the Word templates for this report and its own `_NotUsed` folder.
-- **QEP Impact Report** (Fifth-Year only).
-- **Support Files**: the launch page, `autorun.inf`, and the logo images.
+- **Support Files**: the launch page, `autorun.inf`, and the logo images. The report's title and PDF name are filled in for you.
 - **Instructions for Writers.docx**: a guide to share with the people writing narratives. It covers each part of the document, checking the Judgment box, the four link styles, how to name evidence files, and accessibility. Its source is `to_copy/Instructions for Writers.md`; after editing it, rebuild the Word file from the `to_copy` folder with `quarto pandoc "Instructions for Writers.md" -o "Instructions for Writers.docx" --reference-doc="Standard Narrative.docx"`, then set its title under File > Info.
 
-Every Word file Setup creates gets its own document properties (File > Info in Word): its title (for a narrative, "Standard 3.1: Governance: Shared Governance"), the report as the subject, the institution as author and company, and the setup date as created and modified. "Last modified by" is left blank for Word to fill in. Screen readers announce the title, and it becomes the PDF title if someone saves the document as a PDF.
+Every Word file Setup creates gets its own document properties (File > Info in Word): its title (for a narrative, "Standard 2.1: Governance: Governing Authority"), the report as the subject, the institution as author and company, and the setup date as created and modified. "Last modified by" is left blank for Word to fill in. Screen readers announce the title, and it becomes the PDF title if someone saves the document as a PDF.
 
-If the source folder already has files in it, Setup leaves it alone. To add whatever is missing, run `Setup-Report.bat -CreateFolders` (it keeps the settings already in `report.json`). Existing files are never replaced. An existing narrative is only brought up to date where the writer has not changed what Setup put there: the standard's text placeholder ("Paste the text of the standard here..."), the plain ☐ Judgment line (made into checkboxes), the narrative instructions, and the old "Link to Artifact - Job Description" and "Link to Artifact - Resume" style names (renamed "Link to Job Description" and "Link to Resume"; the old names still work in the report). Use `-NoFolders` to skip this step. You still need to add the signed `Signatures.pdf` and the completed `Summary.pdf` to Other Supporting Documents.
+If the source folder already has files in it, Setup leaves it alone. To add whatever is missing, run `Setup-Report.bat -CreateFolders` (it keeps the settings already in `report.json`). Existing files are never replaced. An existing narrative is only brought up to date where the writer has not changed what Setup put there: the standard's text placeholder ("Paste the text of the standard here..."), the plain ☐ Judgment line (made into checkboxes), a Judgment line that still has older choices such as Compliance, Partial Compliance, and Non-Compliance and no box checked (changed to Met and Not Met), the narrative instructions, and the old "Link to Artifact - Job Description" and "Link to Artifact - Resume" style names (renamed "Link to Job Description" and "Link to Resume"; the old names still work in the report). Use `-NoFolders` to skip this step. For a Quality Assurance Report, you still need to add the signed `Signatures.pdf` and the completed `Summary.pdf` to Other Supporting Documents.
 
-It writes **`report.json`**, the one settings file the other scripts read. Open it and fill in the address, website, contacts, and report date. To change report type later, run `Setup-Report.bat -Force`, or edit `report.json`.
+It writes **`report.json`**, the one settings file the other scripts read. Open it and fill in the address, website, contacts, and report date. To start over, run `Setup-Report.bat -Force`, or edit `report.json`.
 
 | Setting in `report.json` | What it does |
 |---|---|
-| `report`, `response` | The report type and whether it is a response report. |
-| `principles_file` | The standards file: `principles/reaffirmation.json` for reaffirmation, `principles/fifth-year.json` for the Fifth-Year report. |
-| `standards` | The standards to include. Leave it empty for every standard in the principles file; a response report lists only the cited ones. |
+| `report`, `step`, `response` | The report (`quality-assurance`, `focused`, or `response`), its step number, and whether it answers a committee's report (the Focused Report and Response Report do). |
+| `principles_file` | The standards file, `principles/reaffirmation.json`. |
+| `standards` | The standards and attestations to include, such as `["2.1", "11", "A"]`. Leave it empty for every one in the principles file. A Focused Report or Response Report lists only those rated Not Met. |
+| `review_team` | The committee named in the Review Team Comments instructions: the Off-Site Committee or the On-Site Committee. |
 | `titles` | The report title, website title, PDF file name, and the heading of the Requirements page. |
 | `institution`, `report_date` | The PDF title page and the website footer. |
 | `source`, `output` | Where the Word files are and how they are named (see [Folder structure](#folder-structure)). |
-| `documents`, `qep_documents`, `copy_files` | The other Word documents and PDFs to bring in. |
-| `parts` | The sections of the PDF, in order, with their headings and the alt text for the signature and summary pages. |
+| `judgment` | The choices on the Judgment line of a new narrative: Met or Not Met. |
+| `framing` | `true` keeps each standard's framing statement in the report. `false` leaves it out (see [Framing statements](#framing-statements)). |
+| `documents`, `copy_files` | The other Word documents and PDFs to bring in. |
+| `parts` | The sections of the PDF, in order, with their headings and the alt text for the signature and summary pages. The standards and the attestations are separate parts. |
 
-The defaults for each report type are in `reports/fifth-year.json` and `reports/reaffirmation.json`. The reaffirmation parts follow the SACSCOC Compliance Certification template: Part 1 signatures, Part 2 substantive changes, Part 3 assessment of compliance, Part 4 Institutional Summary Form. Update them there if SACSCOC changes the form with the revised *Principles*. `report.json` is not committed (it is in `.gitignore`), so each clone keeps its own.
+The defaults for each report are in `reports/quality-assurance.json`, `reports/focused.json`, and `reports/response.json`. The Quality Assurance Report's parts (signatures, substantive changes, standards, attestations, Institutional Summary Form) carry over from the old Compliance Certification, without part numbers. Update them there when The Commission publishes the template for the new reports. `report.json` is not committed (it is in `.gitignore`), so each clone keeps its own.
 
 ## Configure Quarto
 
@@ -120,7 +151,7 @@ Also describe the logo for screen readers:
 The title page comes from `report.json`:
 
 ```
-"titles": { "report": "SACSCOC Compliance Certification", ... },
+"titles": { "report": "Quality Assurance Report", ... },
 "institution": {
   "name": "Haywood Community College",
   "address": "185 Freedlander Drive",
@@ -275,17 +306,25 @@ The following files are expected to be included:
 
 The standards come from the principles file named in `report.json`, narrowed by its `standards` list if one is given. The Quarto filter reads the same file, so the two always agree.
 
-- `principles/reaffirmation.json` (reaffirmation default): *Principles of Accreditation*, Draft 2 (September 21, 2026). Standards are numbered 1 through 31, with Standard 3 split into 3.1 and 3.2. The draft has no core requirements. It also includes each standard's title, which the script uses to write the Requirements page when there is no `Requirements.docx`.
-- `principles/fifth-year.json` (Fifth-Year default): the 2024 *Principles*, with the Fifth-Year Interim Report list this project first shipped with. Core requirements are marked with the core requirement suffix, for example `Standard 06.1 (CR)`.
+`principles/reaffirmation.json` holds the approved *Principles of Accreditation*: each standard's and attestation's number, title, section, framing statement, and text. There are no core requirements. The script uses it to name the files, fill in the starter narratives, and write the Requirements page when there is no `Requirements.docx`.
 
-With leading zeros on, each standard is expected as a file (or folder) named like `Standard 01`, `Standard 03.1`, `Standard 22`. The website and the PDF include every standard the script converted, so nothing else needs to change when the list does.
+- **Standards** are numbered 1 through 24. Standard 2 (Governance) has two parts, 2.1 and 2.2. Each part has its own narrative, and the two are shown together under "Standard 2: Governance" on the Requirements page and in the website's sidebar.
+- **Attestations** are lettered A through G. They are listed apart from the standards: their own section on the Requirements page and in the sidebar, and their own part of the PDF.
 
-In a response report, a narrative may link to a standard that is not part of the response. On the website, the link goes to that standard's page if there is one. In the PDF, it becomes plain text, and the render lists it.
+###### Framing statements
 
-##### QEP
+In the *Principles*, each standard starts with a framing statement: a sentence in italics that says why the standard is included. Setup puts it in each starter narrative, above the text of the standard, in the Word paragraph style "Framing". Attestations do not have one.
 
-- QEP Impact Report
-- QEP Executive Summary (optional)
+The report shows the framing statements in italics. To leave them out of the website and the PDF, do one of these:
+
+- set `"framing": false` in `report.json`, or
+- add `-no_framing` to one conversion: `ConvertFrom-Docx-To-Md.bat -no_framing`.
+
+The Word documents are not changed either way, so you can turn the statements back on later.
+
+With leading zeros on, each standard is expected as a file (or folder) named like `Standard 01`, `Standard 02.1`, `Standard 22`, and each attestation like `Attestation A`. The website and the PDF include every one the script converted, so nothing else needs to change when the list does.
+
+In a Focused Report or Response Report, a narrative may link to a standard that is not part of the report. On the website, the link goes to that standard's page if there is one. In the PDF, it becomes plain text, and the render lists it.
 
 ##### Other files
 
@@ -294,11 +333,11 @@ These are listed under `documents` and `copy_files` in `report.json`:
 - Welcome (or Welcome - Website and Welcome - PDF)
 - Overview
 - Leadership
-- Requirements (optional for reaffirmation; written from the principles file when missing)
-- Substantive Changes (reaffirmation: Part 2 of the Compliance Certification)
+- Requirements (optional; written from the principles file when missing)
+- Substantive Changes (Quality Assurance Report)
 - Support
-- Signatures.pdf (the scanned, signed signature page)
-- Summary.pdf (the completed Institutional Summary Form)
+- Signatures.pdf (Quality Assurance Report: the scanned, signed signature page)
+- Summary.pdf (Quality Assurance Report: the completed Institutional Summary Form)
 
 The PDF places each page of the two PDFs itself, with alt text. Change the alt text under `parts` in `report.json`.
 
@@ -306,21 +345,21 @@ The templates in `to_copy` are set up for accessibility: headings in order, tabl
 
 #### What the script writes
 
-- `requirements/Standard-*.qmd`: one page per standard
-- `documents/Standard-*/`: the evidence files for each standard
+- `requirements/Standard-*.qmd` and `requirements/Attestation-*.qmd`: one page per standard and attestation
+- `documents/Standard-*/` and `documents/Attestation-*/`: the evidence files for each one
 - `images/`: images from the Word documents
 - `report.qmd`: the whole report as one document, which the PDF is built from. Its title page and parts come from `report.json`, and each part starts on a new page.
 - `_report-website.yml`: the website title, sidebar, navbar, and footer for this report, which `_quarto.yml` merges in.
-- `Requirements.qmd`: the list of standards, when there is no `Requirements.docx`.
+- `Requirements.qmd`: the list of standards and attestations, when there is no `Requirements.docx`.
 
-Do not edit the generated files; they are rewritten on every conversion. Each conversion first removes the files the last one wrote (the same files `convert_and_render.bat reset` removes), so a standard taken out of the report, or a switch to another report type, leaves nothing behind. Add `-no_clean` to `ConvertFrom-Docx-To-Md.bat` to keep them.
+Do not edit the generated files; they are rewritten on every conversion. Each conversion first removes the files the last one wrote (the same files `convert_and_render.bat reset` removes), so a standard taken out of the report, or a move to the next step, leaves nothing behind. Add `-no_clean` to `ConvertFrom-Docx-To-Md.bat` to keep them.
 
 #### Word documents and accessibility
 
 The report's accessibility starts in Word:
 
 - **Alt text.** Give every picture, chart, and icon alt text (right-click > View Alt Text). The PDF will not build if an image has none, and the render lists each one.
-- **Headings in order.** Use Heading 1, then Heading 2, then Heading 3; do not skip a level. Skipped levels are moved up and listed in the render output so you can fix the Word file.
+- **Headings in order.** Use Heading 1, then Heading 2, then Heading 3; do not skip a level. In a narrative, Heading 1 and Heading 2 are already used for the standard and its sections, so the narrative itself uses only Heading 3 and below. Skipped levels are moved up and listed in the render output so you can fix the Word file.
 - **Tables.** Mark the first row as a header row (Table Design > Header Row, and Table Properties > Row > Repeat as header row).
 - **Link text.** Write link text that makes sense on its own ("Board Policy 2.1", not "click here").
 
@@ -351,10 +390,8 @@ The folder structure should look like the following:
     - Documents.docx
     - Leadership.docx
     - Overview.docx
-    - QEP Impact Report.docx
-    - Requirements.docx
     - Signatures.pdf
-    - Standard 05.4.docx
+    - Standard 05.docx
     - ...(and additional files for each standard)
     - Summary.pdf
     - Welcome - PDF.docx
@@ -362,7 +399,7 @@ The folder structure should look like the following:
 
 ##### Multiple Folders
 
-The original script was written to accomodate folders that were synchronized with Microsoft Teams where each standard and QEP Impact Report was placed in a separate channel with the same name as the file, while the other files were all included in one channel named "Other Supporting Documents".
+The original script was written to accomodate folders that were synchronized with Microsoft Teams where each standard was placed in a separate channel with the same name as the file, while the other files were all included in one channel named "Other Supporting Documents".
 
 - `Teams Organization Path`
     - `Team Name`
@@ -370,17 +407,14 @@ The original script was written to accomodate folders that were synchronized wit
             - Documents.docx
             - Leadership.docx
             - Overview.docx
-            - Requirements.docx
             - Signatures.pdf
             - Summary.pdf
             - Welcome - PDF.docx
             - Welcome - Website.docx
-        - QEP Impact Report
-            - QEP Impact Report.docx
-        - Standard 05.4
+        - Standard 05
             - _Artifacts
-            - Standard 05.4.docx
-        ... (and additional folders for each standard)
+            - Standard 05.docx
+        ... (and additional folders for each standard and attestation)
 
 ## Presentation
 

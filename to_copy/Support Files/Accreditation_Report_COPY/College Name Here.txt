@@ -1,4 +1,4 @@
-SACSCOC Fifth-Year Interim Report
+{REPORT_TITLE}
 
 College Name
 College Address

@@ -118,4 +118,5 @@ Summary.pdf
 
 # Report settings for this clone (Setup-Report.ps1) and files generated from them
 /report.json
+/report.*.json
 /_report-website.yml

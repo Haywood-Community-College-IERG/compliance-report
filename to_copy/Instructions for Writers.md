@@ -5,17 +5,17 @@ lang: en-US
 
 # Instructions for Writers
 
-This guide is for anyone writing a standard's narrative. It shows you how to fill in your standard's Word document, where to put your evidence, and how to name the files so the links work.
+This guide is for anyone writing the narrative for a standard or an attestation. It shows you how to fill in the Word document, where to put your evidence, and how to name the files so the links work.
 
 The accreditation team turns these Word files into the report website and the PDF. When you follow these steps, your links and checkboxes come through without extra work.
 
 ## Your standard's folder
 
-Each standard has its own folder, named like "Standard 03.1". Inside it you'll find:
+Each standard has its own folder, named like "Standard 02.1". Each attestation has one too, named like "Attestation A". Inside it you'll find:
 
 | Item | What it is for |
 |------|----------------|
-| Standard 03.1.docx | Your narrative. Write in this file. |
+| Standard 02.1.docx | Your narrative. Write in this file. |
 | \_Artifacts | Your evidence. Put every PDF your narrative links to here. |
 | \_NotUsed | Files you want to keep but not use. The report ignores this folder. |
 
@@ -25,16 +25,17 @@ Each standard has its own folder, named like "Standard 03.1". Inside it you'll f
 
 The document has these parts, in order:
 
-- **Standard number and title.** Leave these as they are.
-- **The text of the standard.** This is the standard's wording. Leave it as it is.
-- **Review Committee Comments.** This appears only in a response report. Paste the committee's comments about this standard here.
+- **Number and title.** Leave these as they are.
+- **The framing statement.** The sentence in italics says why the standard is included. It comes from the *Principles of Accreditation*. Leave it as it is. Attestations don't have one.
+- **The text of the standard or attestation.** This is its wording from the *Principles of Accreditation*. Leave it as it is.
+- **Review Team Comments.** This appears only in a Focused Report or a Response Report, for a standard or attestation the committee rated Not Met. Paste the committee's comments here, after the words "Review Team Comments:".
 - **Judgment.** Check the box for your judgment (see below).
 - **Narrative.** Write your narrative here.
 - **Sources.** Leave this alone. The report fills in the list of your evidence automatically.
 
 ## Mark your judgment
 
-Under **Judgment**, click the box next to your choice. The empty box (☐) changes to a checked box (☒). Click it again to clear it. Check only one box.
+Under **Judgment**, click the box next to your choice, **Met** or **Not Met**. The empty box (☐) changes to a checked box (☒). Click it again to clear it. Check only one box.
 
 Some older documents have plain boxes that don't respond to a click. In those, select the box, type **2612**, and press **Alt+X**. Word changes it to ☒.
 
@@ -42,7 +43,8 @@ Some older documents have plain boxes that don't respond to a click. In those, s
 
 - Delete the instruction paragraphs under **Narrative** before you start.
 - Write in the Normal style.
-- To break the narrative into sections, use **Heading 3**. Don't skip heading levels (for example, from Heading 2 straight to Heading 4).
+- To break the narrative into sections, use **Heading 3**. For a section inside one of those, use **Heading 4**, and so on. Don't skip a level (for example, from Heading 3 straight to Heading 5).
+- Don't use Heading 1 or Heading 2 in the narrative. The document already uses them for the standard and for Judgment, Narrative, and Sources.
 - Keep paragraphs short. Reviewers read many of these.
 
 ## Link to your evidence
@@ -62,13 +64,14 @@ To add a link:
 | Link to Artifact | Board Policy 2.1 | Board Policy 2.1.pdf |
 | Link to Job Description | Vice President of Instruction | Job Description - Vice President of Instruction.pdf |
 | Link to Resume | Dr. Jane Smith | Resume - Dr. Jane Smith.pdf |
-| Link to Standard | Standard 3.1 | (none; it links to that standard) |
+| Link to Standard | Standard 2.1 or Attestation A | (none; it links to that standard or attestation) |
 
 A few more things you can do with links:
 
 - **Point to a page.** Add " - Page" and the page number after the link text, for example "Board Policy 2.1 - Page 3". The file is still named "Board Policy 2.1.pdf".
-- **Point to a section of another standard.** Type the standard and the section heading, for example "Standard 3.1 - Section: Narrative", and give it the Link to Standard style.
+- **Point to a section of another standard.** Type the standard and the section heading, for example "Standard 2.1 - Section: Narrative", and give it the Link to Standard style.
 - **Use the same file in two standards.** Put a copy in each standard's \_Artifacts folder.
+- **Link to a standard that is not in this report.** A Focused Report or Response Report has only some of the standards. A link to one that is left out shows as plain text in the PDF.
 
 ## Name your evidence files
 
@@ -87,7 +90,7 @@ The report must work for people who use screen readers and other assistive techn
 
 - **Pictures and charts.** Give each one alt text that says what it shows: right-click it and choose **View Alt Text**. Don't mark a picture as decorative; describe it, or leave it out.
 - **Tables.** Make the first row a header row: click in the table, then on **Table Design** check **Header Row**. On **Layout**, choose **Repeat Header Rows**.
-- **Headings.** Use Word's heading styles, in order. Don't make text look like a heading by making it bold or large.
+- **Headings.** Use Word's heading styles, Heading 3 and below, in order. Don't make text look like a heading by making it bold or large.
 - **Link text.** Write link text that makes sense on its own, such as "Board Policy 2.1", not "click here".
 - **Color.** Don't use color alone to show meaning.
 
