@@ -3,12 +3,12 @@
   "step": 1,
   "response": false,
   "description": "Step 1 of reaffirmation: the Quality Assurance Report. The institution responds to every standard and attestation. The Off-Site Committee reviews it and rates each one Met or Not Met (step 2, the Off-Site Report).",
-  "principles_file": "principles/reaffirmation.json",
+  "principles_file": "data/principles.json",
   "titles": {
     "report": "Quality Assurance Report",
     "website": "Quality Assurance Report",
     "pdf_file": "Quality-Assurance-Report",
-    "requirements_heading": "Standards and Attestations"
+    "principles_heading": "Standards and Attestations"
   },
   "judgment": "☐ Met ☐ Not Met",
   "framing": true,

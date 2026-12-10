@@ -113,10 +113,10 @@ It writes **`report.json`**, the one settings file the other scripts read. Open 
 | Setting in `report.json` | What it does |
 |---|---|
 | `report`, `step`, `response` | The report (`quality-assurance`, `focused`, or `response`), its step number, and whether it answers a committee's report (the Focused Report and Response Report do). |
-| `principles_file` | The standards file, `principles/reaffirmation.json`. |
+| `principles_file` | The standards file, `data/principles.json`. |
 | `standards` | The standards and attestations to include, such as `["2.1", "11", "A"]`. Leave it empty for every one in the principles file. A Focused Report or Response Report lists only those rated Not Met. |
 | `review_team` | The committee named in the Review Team Comments instructions: the Off-Site Committee or the On-Site Committee. |
-| `titles` | The report title, website title, PDF file name, and the heading of the Requirements page. |
+| `titles` | The report title, website title, PDF file name, and the heading of the Principles page. |
 | `institution`, `report_date` | The PDF title page and the website footer. |
 | `source`, `output` | Where the Word files are and how they are named (see [Folder structure](#folder-structure)). |
 | `judgment` | The choices on the Judgment line of a new narrative: Met or Not Met. |
@@ -306,10 +306,10 @@ The following files are expected to be included:
 
 The standards come from the principles file named in `report.json`, narrowed by its `standards` list if one is given. The Quarto filter reads the same file, so the two always agree.
 
-`principles/reaffirmation.json` holds the approved *Principles of Accreditation*: each standard's and attestation's number, title, section, framing statement, and text. There are no core requirements. The script uses it to name the files, fill in the starter narratives, and write the Requirements page when there is no `Requirements.docx`.
+`data/principles.json` holds the approved *Principles of Accreditation*: each standard's and attestation's number, title, section, framing statement, and text. There are no core requirements. The script uses it to name the files, fill in the starter narratives, and write the Principles page (`Principles.html`, the list of standards and attestations) when there is no `Principles.docx`.
 
-- **Standards** are numbered 1 through 24. Standard 2 (Governance) has two parts, 2.1 and 2.2. Each part has its own narrative, and the two are shown together under "Standard 2: Governance" on the Requirements page and in the website's sidebar.
-- **Attestations** are lettered A through G. They are listed apart from the standards: their own section on the Requirements page and in the sidebar, and their own part of the PDF.
+- **Standards** are numbered 1 through 24. Standard 2 (Governance) has two parts, 2.1 and 2.2. Each part has its own narrative, and the two are shown together under "Standard 2 - Governance" on the Principles page and under "Standard 2" in the website's sidebar.
+- **Attestations** are lettered A through G. They are listed apart from the standards: their own section on the Principles page and in the sidebar, and their own part of the PDF.
 
 ###### Framing statements
 
@@ -333,7 +333,7 @@ These are listed under `documents` and `copy_files` in `report.json`:
 - Welcome (or Welcome - Website and Welcome - PDF)
 - Overview
 - Leadership
-- Requirements (optional; written from the principles file when missing)
+- Principles (optional; written from the principles file when missing)
 - Substantive Changes (Quality Assurance Report)
 - Support
 - Signatures.pdf (Quality Assurance Report: the scanned, signed signature page)
@@ -345,12 +345,12 @@ The templates in `to_copy` are set up for accessibility: headings in order, tabl
 
 #### What the script writes
 
-- `requirements/Standard-*.qmd` and `requirements/Attestation-*.qmd`: one page per standard and attestation
+- `principles/Standard-*.qmd` and `principles/Attestation-*.qmd`: one page per standard and attestation
 - `documents/Standard-*/` and `documents/Attestation-*/`: the evidence files for each one
 - `images/`: images from the Word documents
 - `report.qmd`: the whole report as one document, which the PDF is built from. Its title page and parts come from `report.json`, and each part starts on a new page.
 - `_report-website.yml`: the website title, sidebar, navbar, and footer for this report, which `_quarto.yml` merges in.
-- `Requirements.qmd`: the list of standards and attestations, when there is no `Requirements.docx`.
+- `Principles.qmd`: the list of standards and attestations, when there is no `Principles.docx`.
 
 Do not edit the generated files; they are rewritten on every conversion. Each conversion first removes the files the last one wrote (the same files `convert_and_render.bat reset` removes), so a standard taken out of the report, or a move to the next step, leaves nothing behind. Add `-no_clean` to `ConvertFrom-Docx-To-Md.bat` to keep them.
 

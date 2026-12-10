@@ -9,7 +9,7 @@ project:
 
   render:
     - "*.qmd"
-    - "requirements/*.qmd"
+    - "principles/*.qmd"
     # report.qmd is the single-document PDF; it is not a website page.
     - "!report.qmd"
     # The two welcome documents are merged into index.qmd.

@@ -1,5 +1,7 @@
 ---
 # Source for "Instructions for Writers.docx". To rebuild the Word file, see README.md.
+# The checkbox characters are written as Word runs in the MS Gothic font, the same font the
+# Judgment checkboxes use, so they look the same here as in a narrative.
 lang: en-US
 ---
 
@@ -35,9 +37,9 @@ The document has these parts, in order:
 
 ## Mark your judgment
 
-Under **Judgment**, click the box next to your choice, **Met** or **Not Met**. The empty box (☐) changes to a checked box (☒). Click it again to clear it. Check only one box.
+Under **Judgment**, click the box next to your choice, **Met** or **Not Met**. The empty box (`<w:r><w:rPr><w:rFonts w:ascii="MS Gothic" w:eastAsia="MS Gothic" w:hAnsi="MS Gothic" w:hint="eastAsia"/></w:rPr><w:t>☐</w:t></w:r>`{=openxml}) changes to a checked box (`<w:r><w:rPr><w:rFonts w:ascii="MS Gothic" w:eastAsia="MS Gothic" w:hAnsi="MS Gothic" w:hint="eastAsia"/></w:rPr><w:t>☒</w:t></w:r>`{=openxml}). Click it again to clear it. Check only one box.
 
-Some older documents have plain boxes that don't respond to a click. In those, select the box, type **2612**, and press **Alt+X**. Word changes it to ☒.
+Some older documents have plain boxes that don't respond to a click. In those, select the box, type **2612**, and press **Alt+X**. Word changes it to `<w:r><w:rPr><w:rFonts w:ascii="MS Gothic" w:eastAsia="MS Gothic" w:hAnsi="MS Gothic" w:hint="eastAsia"/></w:rPr><w:t>☒</w:t></w:r>`{=openxml}.
 
 ## Write the narrative
 

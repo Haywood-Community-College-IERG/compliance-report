@@ -3,13 +3,13 @@
   "step": 3,
   "response": true,
   "description": "Step 3 of reaffirmation: the Focused Report. The institution answers the Off-Site Report (step 2) for only the standards and attestations the Off-Site Committee rated Not Met. Each narrative carries the Review Team Comments.",
-  "principles_file": "principles/reaffirmation.json",
+  "principles_file": "data/principles.json",
   "review_team": "Off-Site Committee",
   "titles": {
     "report": "Focused Report",
     "website": "Focused Report",
     "pdf_file": "Focused-Report",
-    "requirements_heading": "Responses to the Off-Site Report"
+    "principles_heading": "Responses to the Off-Site Report"
   },
   "judgment": "☐ Met ☐ Not Met",
   "framing": true,

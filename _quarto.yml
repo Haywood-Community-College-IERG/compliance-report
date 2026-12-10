@@ -60,7 +60,7 @@ accreditation:
   # link_to_resume_style: "Link to Resume"
 
   # Folder that holds the converted standards.
-  # standards_path: "requirements"
+  # standards_path: "principles"
 
   # Word paragraph style of the framing statement above a standard's text (shown in italics).
   # To leave the framing statements out of the report, set "framing": false in report.json.

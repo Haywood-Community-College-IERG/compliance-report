@@ -53,6 +53,7 @@ rsconnect/
 /.luarc.json
 /_site
 /requirements
+/principles
 /others
 /images
 /docx
@@ -74,6 +75,7 @@ rsconnect/
 /QEP Impact Report.qmd
 /renv.lock
 /requirements.qmd
+/Principles.qmd
 /signatures.pdf.md
 /summary.pdf.md
 /support.qmd

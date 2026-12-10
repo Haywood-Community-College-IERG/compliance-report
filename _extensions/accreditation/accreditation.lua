@@ -39,7 +39,7 @@ local opt = {
     sources_sorted = true,
     sources_as_filename = false,
 
-    standards_path = "requirements",
+    standards_path = "principles",
     -- Paragraph style of the framing statement above a standard's text; shown in italics.
     framing_style = "Framing",
 
@@ -472,7 +472,7 @@ local function link_to_standard(el)
         end
         local prefix = ""
         if chapter.heading == "" then
-            -- Pages outside the standards folder (such as Requirements) link into it.
+            -- Pages outside the standards folder (such as Principles) link into it.
             prefix = to_root .. "/" .. opt.standards_path .. "/"
             prefix = slashes(pandoc.path.normalize(prefix))
             if not prefix:match("/$") then

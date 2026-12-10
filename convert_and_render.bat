@@ -7,7 +7,7 @@ SET "DST_PATH=."
 SET "AccredShareCopyLocalDir=Accreditation_Report_COPY"
 SET "AccredShareLocalDir=Accreditation_Report"
 
-SET "REQ_FLDR=requirements"
+SET "REQ_FLDR=principles"
 SET "DOC_FLDR=documents"
 SET "IMG_FLDR=images"
 SET "OTH_FLDR=other"
@@ -58,7 +58,7 @@ IF "%CLEANUP%"=="reset" (
     FOR /d %%d IN ("%DST_PATH%\%IMG_FLDR%\*") DO (
         RMDIR "%%d" /s /q
     )
-    DEL /Q /S "%DST_PATH%\index.qmd" "%DST_PATH%\Leadership.qmd" "%DST_PATH%\Overview.qmd" "%DST_PATH%\QEP-Impact-Report.qmd" "%DST_PATH%\Requirements.qmd" "%DST_PATH%\Signatures.*" "%DST_PATH%\Summary.*" "%DST_PATH%\Support.qmd" "%DST_PATH%\Welcome*.qmd" "%DST_PATH%\report.qmd" "%DST_PATH%\_report-website.yml" >NUL 2>&1
+    DEL /Q /S "%DST_PATH%\index.qmd" "%DST_PATH%\Leadership.qmd" "%DST_PATH%\Overview.qmd" "%DST_PATH%\QEP-Impact-Report.qmd" "%DST_PATH%\Requirements.qmd" "%DST_PATH%\Principles.qmd" "%DST_PATH%\Signatures.*" "%DST_PATH%\Summary.*" "%DST_PATH%\Support.qmd" "%DST_PATH%\Welcome*.qmd" "%DST_PATH%\report.qmd" "%DST_PATH%\_report-website.yml" >NUL 2>&1
 )
 IF "%CLEANUP%" NEQ "" (
     ECHO Remove all existing Quarto folders.

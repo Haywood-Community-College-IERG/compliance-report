@@ -6,7 +6,7 @@ project:
 
   render:
     - "*.qmd"
-    - "requirements/*.qmd"
+    - "principles/*.qmd"
     - "!report.qmd"
     # The two welcome documents are merged into index.qmd.
     - "!Welcome*.qmd"

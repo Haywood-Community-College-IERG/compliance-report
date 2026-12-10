@@ -16,7 +16,7 @@ summary PDFs, and writes:
 
   report.qmd            the whole report as one document (the PDF is built from it)
   _report-website.yml   the website title and navigation for this report
-  Requirements.qmd      the list of standards and attestations, when there is no Requirements.docx
+  Principles.qmd        the list of standards and attestations, when there is no Principles.docx
 
 There are three ways to organize the artifact files (source.evidence_location in report.json):
   in_standard        an artifacts folder inside each standard's folder
@@ -149,7 +149,7 @@ if ($location -and !$bound.ContainsKey("evidencefldr_in_standard") -and !$bound.
 }
 
 if (!$principles_file) {
-    $principles_file = "principles/reaffirmation.json"
+    $principles_file = "data/principles.json"
 }
 if (![IO.Path]::IsPathRooted($principles_file) -and !(Test-Path $principles_file)) {
     $principles_file = "$PSScriptRoot/$principles_file"
@@ -284,8 +284,8 @@ function Test-Attestation {
 # DST_DOCS_FLDR_STR : Where the evidence files are copied (within folders for each standard)
 $DST_DOCS_FLDR_STR = "$destination_path/documents"
 
-# DST_REQ_FLDR_STR : Where the converted standards are stored
-$DST_REQ_FLDR_STR = "$destination_path/requirements"
+# DST_PRINCIPLES_FLDR_STR : Where the converted standards are stored
+$DST_PRINCIPLES_FLDR_STR = "$destination_path/principles"
 
 $DST_IMAGES_FLDR_STR = "$destination_path/images"
 
@@ -449,7 +449,7 @@ function Get-Artifacts {
 # set of files "convert_and_render.bat reset" removes. The source folder is never touched.
 if (!$no_clean) {
     Write-Host "Removing the files from the last conversion"
-    $generated_names = @("index", "report", "Welcome", "Welcome - Website", "Welcome - PDF", "Requirements") +
+    $generated_names = @("index", "report", "Welcome", "Welcome - Website", "Welcome - PDF", "Principles", "Requirements") +
         @("Overview", "Leadership", "Support", "Substantive Changes") +
         $documents | Where-Object { $_ } | ForEach-Object { Get-DestName $_ } | Sort-Object -Unique
     foreach ($name in $generated_names) {
@@ -459,8 +459,8 @@ if (!$no_clean) {
     foreach ($path in @("$destination_path/_report-website.yml")) {
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
     }
-    if (Test-Path $DST_REQ_FLDR_STR) {
-        Get-ChildItem -Path $DST_REQ_FLDR_STR -File -Filter *.qmd | Remove-Item -Force
+    if (Test-Path $DST_PRINCIPLES_FLDR_STR) {
+        Get-ChildItem -Path $DST_PRINCIPLES_FLDR_STR -File -Filter *.qmd | Remove-Item -Force
     }
     foreach ($folder in @($DST_DOCS_FLDR_STR, $DST_IMAGES_FLDR_STR)) {
         if (Test-Path $folder) {
@@ -471,14 +471,14 @@ if (!$no_clean) {
 
 ### Make sure the destination folders exist
 
-foreach ($folder in @($DST_REQ_FLDR_STR, $DST_DOCS_FLDR_STR, $DST_IMAGES_FLDR_STR)) {
+foreach ($folder in @($DST_PRINCIPLES_FLDR_STR, $DST_DOCS_FLDR_STR, $DST_IMAGES_FLDR_STR)) {
     [void](New-Item -ItemType Directory -Force -Path $folder)
 }
 
 ### Standards
 
 Write-Host "Processing $($standards_numbers.Count) standards and attestations"
-$converted_standards = [ordered]@{}   # number or letter -> "requirements/Standard-xx.qmd" or "requirements/Attestation-x.qmd"
+$converted_standards = [ordered]@{}   # number or letter -> "principles/Standard-xx.qmd" or "principles/Attestation-x.qmd"
 
 for ($i = 0; $i -lt $standards_numbers.Count; $i++) {
     # The standard number (like 5.4 or 22) finds the standard's folder and evidence folder.
@@ -516,9 +516,9 @@ for ($i = 0; $i -lt $standards_numbers.Count; $i++) {
         }
     }
 
-    if (Convert-Docx -input_name $std_str -src_fldr $std_fldr_str -output_file $output_file -dst_path $DST_REQ_FLDR_STR `
+    if (Convert-Docx -input_name $std_str -src_fldr $std_fldr_str -output_file $output_file -dst_path $DST_PRINCIPLES_FLDR_STR `
             -evidence_link_from $evidence_from -evidence_link_to $output_file) {
-        $converted_standards[$std_num] = "requirements/$output_file.qmd"
+        $converted_standards[$std_num] = "principles/$output_file.qmd"
     }
 }
 
@@ -574,15 +574,16 @@ if (Test-Path -Path $welcome_md_path) {
     }
 }
 
-### Requirements page: from Requirements.docx, or else from the principles file
+### Principles page (the list of standards and attestations): from Principles.docx, or else
+### from the principles file
 
-$requirements_qmd = "$(Get-DestName 'Requirements').qmd"
-$requirements_heading = Get-Setting $titles "requirements_heading"
-if (!$requirements_heading) { $requirements_heading = "Requirements" }
+$principles_qmd = "$(Get-DestName 'Principles').qmd"
+$principles_heading = Get-Setting $titles "principles_heading"
+if (!$principles_heading) { $principles_heading = "Principles" }
 
-if (!$converted_others.Contains("Requirements") -and @($principles.standards).Count -gt 0) {
+if (!$converted_others.Contains("Principles") -and @($principles.standards).Count -gt 0) {
     $lines = [System.Collections.Generic.List[string]]::new()
-    $lines.Add("# $requirements_heading")
+    $lines.Add("# $principles_heading")
     $section = $null
     $group = $null
     foreach ($std in $principles.standards) {
@@ -612,9 +613,9 @@ if (!$converted_others.Contains("Requirements") -and @($principles.standards).Co
         }
         $group = $this_group
     }
-    [IO.File]::WriteAllText("$destination_path/$requirements_qmd", ($lines -join "`n") + "`n", $utf8)
-    $converted_others["Requirements"] = $requirements_qmd
-    Write-Host "Wrote $requirements_qmd from $principles_file"
+    [IO.File]::WriteAllText("$destination_path/$principles_qmd", ($lines -join "`n") + "`n", $utf8)
+    $converted_others["Principles"] = $principles_qmd
+    Write-Host "Wrote $principles_qmd from $principles_file"
 }
 
 ### Signature and summary PDFs
@@ -727,7 +728,7 @@ Write-Host "Wrote $report_path with $($converted_standards.Count) standards and 
 ### _report-website.yml: website title and navigation for this report
 
 $help_page = $converted_others["Support"]
-$requirements_page = $converted_others["Requirements"]
+$principles_page = $converted_others["Principles"]
 $site = [System.Collections.Generic.List[string]]::new()
 $site.Add("# Written by ConvertFrom-Docx-To-Md.ps1 from $config. Changes here are overwritten on the next conversion.")
 $site.Add("# _quarto-website.yml includes this file (metadata-files).")
@@ -744,7 +745,7 @@ if (Test-Path $index_md_path) { $site.Add("            - index.qmd") }
 foreach ($part in $parts) {
     $doc = Get-Setting $part "document"
     $pdf = Get-Setting $part "pdf"
-    if ($doc -and $doc -notin @("index", "Support", "Requirements") -and $converted_others.Contains($doc)) {
+    if ($doc -and $doc -notin @("index", "Support", "Principles") -and $converted_others.Contains($doc)) {
         $site.Add("            - $($converted_others[$doc])")
     } elseif ($pdf -and $copied_others.ContainsKey($pdf)) {
         # "(PDF)" tells everyone, including screen reader users, that this opens a file.
@@ -753,11 +754,11 @@ foreach ($part in $parts) {
         $site.Add("              target: _blank")
     }
 }
-$site.Add("    - title: `"Requirements`"")
+$site.Add("    - title: `"Principles`"")
 $site.Add("      contents:")
-if ($requirements_page) { $site.Add("        - $requirements_page") }
+if ($principles_page) { $site.Add("        - $principles_page") }
 # Every converted standard, then every converted attestation, each in its own section.
-# The parts of one standard (2.1 and 2.2) sit together under "Standard 2: Governance".
+# The parts of one standard (2.1 and 2.2) sit together under "Standard 2".
 foreach ($kind in @("Standards", "Attestations")) {
     $kind_numbers = @($converted_standards.Keys | Where-Object { (Test-Attestation $_) -eq ($kind -eq "Attestations") })
     if ($kind_numbers.Count -eq 0) { continue }
@@ -769,7 +770,7 @@ foreach ($kind in @("Standards", "Attestations")) {
         $this_group = if ($info -and $info.group) { "$($info.group.number)" } else { $null }
         if ($this_group) {
             if ($this_group -ne $group) {
-                $site.Add("            - section: $(Q "Standard $this_group`: $($info.group.title)")")
+                $site.Add("            - section: $(Q "Standard $this_group")")
                 $site.Add("              contents:")
             }
             $site.Add("                - $($converted_standards[$number])")
@@ -783,9 +784,9 @@ $site.Add("  navbar:")
 $site.Add("    left:")
 $site.Add("      - text: `"Home`"")
 $site.Add("        href: index.qmd")
-if ($requirements_page) {
-    $site.Add("      - text: `"Requirements`"")
-    $site.Add("        href: $requirements_page")
+if ($principles_page) {
+    $site.Add("      - text: `"Principles`"")
+    $site.Add("        href: $principles_page")
 }
 $site.Add("    tools:")
 if ($help_page) {

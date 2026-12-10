@@ -19,7 +19,7 @@ paragraph between the text of the standard and the Judgment.
 
 Setup writes report.json, the one settings file the other scripts read:
   - the step, titles, and the parts of the PDF (from reports/<step>.json)
-  - the standards file (principles/*.json)
+  - the standards file (data/principles.json)
   - the standards and attestations in the report (steps 3 and 5: the ones rated Not Met)
   - where the Word documents and evidence are (the source folder)
   - the institution's name, address, contacts, and the report date
