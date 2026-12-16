@@ -16,6 +16,7 @@ project folder and run it.
 pwsh .\Update-Report.ps1
 pwsh .\Update-Report.ps1 -Preview
 pwsh .\Update-Report.ps1 -Undo
+pwsh .\Update-Report.ps1 -Check     # what convert_and_render.bat runs
 #>
 param (
     # Show what would change, and stop.
@@ -26,6 +27,9 @@ param (
     [switch]$Details,
     # Put back the files the last update changed.
     [switch]$Undo,
+    # Only say whether there is a newer version, and only if it has been long enough since the
+    # last time: update_check_days in report.json (1 is daily, 0 is never).
+    [switch]$Check,
     # Update even if this copy is set up for a report the new version cannot build.
     [switch]$Force,
     # Use this .zip file or unzipped folder as the new version instead of downloading it.
@@ -45,8 +49,37 @@ if ($Undo) {
     if (Undo-Update -Project $project) { exit 0 } else { exit 1 }
 }
 
+function Get-LatestVersion {
+    $tags = Invoke-RestMethod "https://api.github.com/repos/$repo/tags?per_page=100" -TimeoutSec 10
+    return $tags.name | Where-Object { $_ -match "^v\d+\.\d+\.\d+$" } | ForEach-Object { [version]$_.Substring(1) } |
+        Sort-Object | Select-Object -Last 1
+}
+
 $version_file = Join-Path $project "VERSION"
 $current = if (Test-Path $version_file) { [version](Get-Content $version_file -Raw).Trim() } else { [version]"0.0.0" }
+
+if ($Check) {
+    # This runs during a build, so a problem here must never stop the build or get in its way.
+    try {
+        $days = 1
+        $settings = Get-Content (Join-Path $project "report.json") -Raw | ConvertFrom-Json
+        if ($null -ne $settings.update_check_days) { $days = [double]$settings.update_check_days }
+        $stamp = Join-Path $project "_updates/last-check.txt"
+        $due = !(Test-Path $stamp) -or (Get-Item $stamp).LastWriteTime.AddDays($days) -le (Get-Date)
+        if ($days -gt 0 -and $due) {
+            $latest = Get-LatestVersion
+            New-Item -ItemType Directory -Force -Path (Split-Path $stamp) | Out-Null
+            Set-Content $stamp "Newest version: $latest"
+            if ($latest -gt $current) {
+                Write-Host ""
+                Write-Host "Version $latest of this project is available. This copy is version $current." -ForegroundColor Cyan
+                Write-Host "Run Update-Report.bat to see what is new. Nothing changes until you agree."
+            }
+        }
+    } catch { Write-Verbose "Could not check for a new version: $($_.Exception.Message)" }
+    exit 0
+}
+
 $temp = Join-Path ([IO.Path]::GetTempPath()) "report-update-$([guid]::NewGuid())"
 $new = $project
 
@@ -56,9 +89,7 @@ try {
     } else {
         Write-Host "Looking for a newer version..."
         try {
-            $tags = Invoke-RestMethod "https://api.github.com/repos/$repo/tags?per_page=100"
-            $latest = $tags.name | Where-Object { $_ -match "^v\d+\.\d+\.\d+$" } | ForEach-Object { [version]$_.Substring(1) } |
-                Sort-Object | Select-Object -Last 1
+            $latest = Get-LatestVersion
             if ($latest -gt $current) {
                 Write-Host "Downloading version $latest..."
                 New-Item -ItemType Directory -Path $temp | Out-Null

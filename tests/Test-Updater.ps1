@@ -70,6 +70,34 @@ try {
     Check "undo succeeds" ((Update $dir @("-Undo")) -eq 0)
     Check "undo puts everything back" (!(Compare-Object $before (Get-State $dir)))
 
+    Write-Host "Undo removes the batch file that is running it"
+    Check "update succeeds" ((Update $dir @("-From", $new, "-Yes")) -eq 0)
+    $said = cmd /d /c "`"$dir\Update-Report.bat`" -Undo" 2>&1 | Out-String
+    Check "undo succeeds with no error message" ($LASTEXITCODE -eq 0 -and $said.Contains("Put back") -and !$said.Contains("cannot be found") -and !(Test-Path "$dir/Update-Report.bat"))
+    $said = cmd /d /c "`"$new\Update-Report.bat`" -Undo" 2>&1 | Out-String
+    Check "the batch file passes on a failure" ($LASTEXITCODE -eq 1)
+
+    Write-Host "The check during a build"
+    $dir = New-Copy "check" "v2.0.0"
+    $stamp = "$dir/_updates/last-check.txt"
+    function Set-Days { param ($days) Set-Content "$dir/report.json" "{ `"update_check_days`": $days }" }
+    Set-Days 0
+    Check "0 never checks" ((Update $dir @("-Check")) -eq 0 -and !$output.Trim() -and !(Test-Path $stamp))
+    Set-Days 1
+    Check "a newer version is announced" ((Update $dir @("-Check")) -eq 0 -and $output.Contains("is available. This copy is version 2.0.0") -and (Test-Path $stamp))
+    Check "it is quiet for the rest of the day" ((Update $dir @("-Check")) -eq 0 -and !$output.Trim())
+    (Get-Item $stamp).LastWriteTime = (Get-Date).AddDays(-2)
+    Set-Days 7
+    Check "weekly is quiet after two days" ((Update $dir @("-Check")) -eq 0 -and !$output.Trim())
+    Set-Days 1
+    Check "daily checks again after two days" ((Update $dir @("-Check")) -eq 0 -and $output.Contains("is available"))
+    Remove-Item $stamp
+    Set-Content "$dir/VERSION" "99.0.0"
+    Check "it is quiet when this copy is the newest" ((Update $dir @("-Check")) -eq 0 -and !$output.Trim() -and (Test-Path $stamp))
+    Remove-Item $stamp
+    Edit "$dir/Update-Report.ps1" "https://api.github.com" "https://offline.invalid"
+    Check "offline is quiet, does not fail, and tries again next time" ((Update $dir @("-Check")) -eq 0 -and !$output.Trim() -and !(Test-Path $stamp))
+
     Write-Host "1.1, Compliance Certification"
     $dir = New-Copy "certification" $v1_1
     $settings = Get-Content "$dir/reports/reaffirmation.json" -Raw | ConvertFrom-Json -AsHashtable

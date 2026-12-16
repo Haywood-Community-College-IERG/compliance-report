@@ -223,6 +223,7 @@ if ($previous) {
         if ($previous["source"].ContainsKey($key)) { $settings["source"][$key] = $previous["source"][$key] }
     }
     $settings["output"] = $previous["output"]
+    if ($previous.ContainsKey("update_check_days")) { $settings["update_check_days"] = $previous["update_check_days"] }
     $settings["institution"] = $previous["institution"]
     if ($Institution) { $settings["institution"]["name"] = $Institution }
     $Institution = $settings["institution"]["name"]
@@ -264,7 +265,7 @@ if ($settings["standards"].Count -gt 0) {
 ### Write report.json (in a fixed, readable order)
 
 $order = @("report", "step", "response", "description", "principles_file", "standards", "review_team", "titles", "institution",
-           "report_date", "judgment", "framing", "source", "output", "documents", "copy_files", "parts")
+           "report_date", "judgment", "framing", "update_check_days", "source", "output", "documents", "copy_files", "parts")
 $ordered = [ordered]@{}
 foreach ($key in $order) {
     if ($settings.ContainsKey($key)) { $ordered[$key] = $settings[$key] }

@@ -18,6 +18,13 @@ You choose the step when you set up a clone, and run setup again to move on to t
 
 ## Prerequisites
 
+To check your computer for everything below, and install what is missing, run:
+
+```
+Check-Computer.bat
+```
+
+It says what each program is for and asks before installing each one. PowerShell 7 and Quarto are required; the rest are optional. Add `-NoInstall` to only check.
 
 ### Quarto
 
@@ -121,6 +128,7 @@ It writes **`report.json`**, the one settings file the other scripts read. Open 
 | `source`, `output` | Where the Word files are and how they are named (see [Folder structure](#folder-structure)). |
 | `judgment` | The choices on the Judgment line of a new narrative: Met or Not Met. |
 | `framing` | `true` keeps each standard's framing statement in the report. `false` leaves it out (see [Framing statements](#framing-statements)). |
+| `update_check_days` | How many days between checks for a newer version when you build. `0` is never (see [Check for new versions when you build](#check-for-new-versions-when-you-build)). |
 | `documents`, `copy_files` | The other Word documents and PDFs to bring in. |
 | `parts` | The sections of the PDF, in order, with their headings and the alt text for the signature and summary pages. The standards and the attestations are separate parts. |
 
@@ -153,11 +161,15 @@ It does not change your Word documents or evidence. Run `Setup-Report.bat -Creat
 
 **If your copy is for the Fifth-Year Interim Report**, the updater stops, because version 2 no longer builds that report. Keep that copy for it, and download a new copy for reaffirmation.
 
+### Check for new versions when you build
+
+Once a day, `convert_and_render.bat` asks GitHub whether there is a newer version and tells you if there is. It does not update anything, and it does not stop the build if you are offline. To change how often it checks, set `update_check_days` in `report.json`: `1` is daily, `7` is weekly, and `0` is never.
+
 ### Release a new version
 
 1. Change the number in `VERSION`.
 2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
-3. Run `pwsh .\tests\Test-Updater.ps1`.
+3. Run `pwsh .\tests\Test-Updater.ps1` and `powershell -ExecutionPolicy Bypass -File .\tests\Test-Computer.ps1`.
 4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
 
 ## Configure Quarto

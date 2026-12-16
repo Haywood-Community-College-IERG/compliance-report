@@ -13,6 +13,7 @@
   },
   "judgment": "☐ Met ☐ Not Met",
   "framing": true,
+  "update_check_days": 1,
   "documents": [
     "Overview",
     "Leadership",

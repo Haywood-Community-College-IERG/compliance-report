@@ -2,6 +2,15 @@
   "_comment": "What changed in each version. Update-Report reads this to explain an update and to bring report.json up to date. For each release, list every setting that was renamed, removed, or given a new default. Describe every setting under settings; one that is missing there is reported as not used.",
   "releases": [
     {
+      "version": "2.2.0",
+      "date": "2026-12-16",
+      "notes": [
+        "Check-Computer.bat checks for the programs this project needs, and offers to install any that are missing.",
+        "Building a report now says so when there is a newer version of the project. It checks once a day, and you can change that in report.json."
+      ],
+      "settings": []
+    },
+    {
       "version": "2.1.0",
       "date": "2026-12-16",
       "notes": [
@@ -59,6 +68,7 @@
     "report_date": "The date on the PDF's title page.",
     "judgment": "The choices on the Judgment line of a new narrative.",
     "framing": "Use true to show each standard's framing statement in the report, or false to leave it out.",
+    "update_check_days": "How many days between checks for a newer version when you build: 1 is daily, 7 is weekly, 0 is never.",
     "source.path": "The folder with the Word documents and evidence.",
     "source.others_path": "The folder with the other Word documents.",
     "source.others_copy_path": "The folder with the launch page files.",

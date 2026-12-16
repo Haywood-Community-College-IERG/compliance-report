@@ -125,6 +125,9 @@ ROBOCOPY "%DST_PATH%\%SITE_FLDR%" "%DST_PATH%\%AccredShareLocalDir%\%SITE_FLDR%"
 ROBOCOPY "%DST_PATH%\%BOOK_FLDR%" "%DST_PATH%\%AccredShareLocalDir%" /S /MOVE /NFL /NDL /NJH /NJS /NP /NS /NC
 ROBOCOPY "%DST_PATH%\%AccredShareCopyLocalDir%" "%DST_PATH%\%AccredShareLocalDir%" /S /NFL /NDL /NJH /NJS /NP /NS /NC
 
+:: Once a day, say so if there is a newer version of this project (update_check_days in report.json).
+pwsh -NoProfile -File "%~dp0Update-Report.ps1" -Check
+
 ECHO.
 ECHO Create zip file "%DST_PATH%\%AccredShareLocalDir%".
 CMD /C .\Create-Accred-Zip.bat "%DST_PATH%\%AccredShareLocalDir%"

@@ -12,5 +12,6 @@ IF %errorlevel% neq 0 (
     EXIT /b 1
 )
 
-:: Keep this on one line: the update can replace this file while it is running.
-pwsh -NoProfile -File "%~dp0Update-Report.ps1" %* & EXIT /b
+:: An update can replace this file while it is running, and -Undo can remove it. (GOTO) ends the
+:: batch file before the rest of the line runs, so Windows does not look for it again.
+(GOTO) 2>nul & pwsh -NoProfile -File "%~dp0Update-Report.ps1" %*
