@@ -75,8 +75,10 @@ param (
     [string]$ContactTitle,
     [string]$ContactPhone,
     [string]$ReportDate,
-    # An image file. It is copied to Support Files and used on the PDF title page and the website.
+    # Image files, which are copied to Support Files. The PDF title page is white, so its logo
+    # should be dark or full color. The website's top bar is dark, so its logo should be light.
     [string]$Logo,
+    [string]$WebsiteLogo,
     [string]$Principles,
     # Build the folders and templates even though the source folder is not empty.
     [Alias("CopyTemplates")]
@@ -99,10 +101,12 @@ $previous = if ($existing -and $Report -and $Report -ne $existing["report"] -and
 # only builds or fills in the source folder. -Force starts over with new settings.
 $reuse = $existing -and !$Force -and !$previous
 $given = $PSBoundParameters
-$changing = [bool]("Institution", "SourcePath", "Standards", "Address", "CityStateZip", "Website", "ContactName", "ContactTitle", "ContactPhone", "ReportDate", "Logo" | Where-Object { $given.ContainsKey($_) })
-if ($Logo -and !(Test-Path -LiteralPath $Logo -PathType Leaf)) {
-    Write-Error "Logo not found: $Logo"
-    exit 1
+$changing = [bool]("Institution", "SourcePath", "Standards", "Address", "CityStateZip", "Website", "ContactName", "ContactTitle", "ContactPhone", "ReportDate", "Logo", "WebsiteLogo" | Where-Object { $given.ContainsKey($_) })
+foreach ($image in $Logo, $WebsiteLogo) {
+    if ($image -and !(Test-Path -LiteralPath $image -PathType Leaf)) {
+        Write-Error "Logo not found: $image"
+        exit 1
+    }
 }
 if ($reuse -and !$CreateFolders -and !$changing) {
     Write-Host "This project is already set up for: $($existing.titles.report)"
@@ -301,10 +305,7 @@ if ($given.ContainsKey("ReportDate")) { $settings["report_date"] = $ReportDate }
 if ($given.ContainsKey("ContactName")) { $college["contacts"][0]["name"] = $ContactName }
 if ($given.ContainsKey("ContactTitle")) { $college["contacts"][0]["title"] = $ContactTitle }
 if ($given.ContainsKey("ContactPhone")) { $college["contacts"][0]["phone"] = $ContactPhone }
-if ($Logo) {
-    $Logo = (Resolve-Path -LiteralPath $Logo).ProviderPath
-    $college["logo"] = "images/$(Split-Path $Logo -Leaf)"
-}
+if ($Logo) { $college["logo"] = "images/$(Split-Path $Logo -Leaf)" }
 
 ### Write report.json (in a fixed, readable order)
 
@@ -700,18 +701,23 @@ if ($build) {
     }
 }
 
-if ($Logo) {
-    $logo_copy = Join-Path $settings["source"]["images_copy_path"] (Split-Path $Logo -Leaf)
-    New-Folder (Split-Path $logo_copy)
-    if ([IO.Path]::GetFullPath($logo_copy) -ne $Logo) { Copy-Item -LiteralPath $Logo -Destination $logo_copy -Force }
+foreach ($image in $Logo, $WebsiteLogo | Where-Object { $_ }) {
+    $image = (Resolve-Path -LiteralPath $image).ProviderPath
+    $image_copy = Join-Path $settings["source"]["images_copy_path"] (Split-Path $image -Leaf)
+    New-Folder (Split-Path $image_copy)
+    if ([IO.Path]::GetFullPath($image_copy) -ne $image) {
+        Copy-Item -LiteralPath $image -Destination $image_copy -Force
+        Write-Host "Copied the logo to $image_copy"
+    }
+}
+if ($WebsiteLogo) {
     # The website's logo is set in _quarto-website.yml.
     $site_file = Join-Path $PSScriptRoot "_quarto-website.yml"
     $site = [IO.File]::ReadAllText($site_file)
     $quote = { param($s) '"' + $s.Replace("\", "\\").Replace('"', '\"') + '"' }
-    $site = [regex]::Replace($site, "(?m)^(\s+logo:)[^\r\n]*", { param($m) "$($m.Groups[1].Value) $(& $quote $college['logo'])" })
+    $site = [regex]::Replace($site, "(?m)^(\s+logo:)[^\r\n]*", { param($m) "$($m.Groups[1].Value) $(& $quote "images/$(Split-Path $WebsiteLogo -Leaf)")" })
     $site = [regex]::Replace($site, "(?m)^(\s+logo-alt:)[^\r\n]*", { param($m) "$($m.Groups[1].Value) $(& $quote "$($college['name']) logo")" })
     [IO.File]::WriteAllText($site_file, $site, $utf8)
-    Write-Host "The logo is $logo_copy"
 }
 
 $blank = @(

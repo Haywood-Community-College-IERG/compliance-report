@@ -6,7 +6,7 @@
       "date": "2026-12-16",
       "notes": [
         "Install-Report.bat sets up the project in a window: it checks the computer, asks which report, and fills in the title page. Run it again to change the details or move on to the next report.",
-        "Setup-Report can fill in the address, website, contact, report date, and logo, and can change them later.",
+        "Setup-Report can fill in the address, website, contact, report date, and logos, and can change them later. The PDF and the website each have their own logo, because one is on white and the other is on a dark color.",
         "The PDF now builds when the college's name has quotation marks in it, and the logo's description is read correctly for names such as St. Mary's."
       ],
       "settings": []

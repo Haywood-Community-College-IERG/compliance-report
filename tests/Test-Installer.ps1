@@ -82,7 +82,9 @@ try {
         Copy-Item -LiteralPath "$repo\$file" "$copy\$file"
     }
     $logo = "$root\Our_new_Logo 2.png"
+    $light_logo = "$root\Our Logo (White).png"
     Copy-Item "$repo\to_copy\Support Files\images_COPY\Mountain.png" $logo
+    Copy-Item "$repo\to_copy\Support Files\images_COPY\GenericLogo.png" $light_logo
     # A name and folder with characters that are easy to get wrong.
     $college_name = 'St. Mary''s & "Test" College'
     $source = "$root\R&D folder (1)\Quality Assurance Report"
@@ -125,7 +127,11 @@ try {
     Press "Next"
     Check "a missing logo stops you" ($current -eq "College" -and $ui.Message.Text -like "The logo must be*")
     $ui.Logo.Text = $logo
+    $ui.WebsiteLogo.Text = $light_logo
+    Check "each logo is shown on its background" ($ui.LogoBack.IsVisible -and $ui.WebsiteLogoBack.IsVisible -and "$($ui.WebsiteLogoBack.Background)" -eq "#FF7030A0")
     Save-Picture "4 College"
+    $ui.PageCollege.ScrollToEnd()
+    Save-Picture "4 College, logos"
     Press "Next"
     Check "the summary shows the answers" ($ui.Output.Text.Contains($college_name) -and $ui.Output.Text.Contains("City, state, ZIP: (fill in later)"))
     Save-Picture "5 Finish"
@@ -141,7 +147,7 @@ try {
     Check "boxes left blank keep the starter text" ($settings.institution.city_state_zip -eq "City, ST ZIP" -and $contact.title -eq "Contact Title")
     Check "the starter documents are there" (Test-Path -LiteralPath "$source\Standard 02.1\Standard 02.1.docx")
     $site = [IO.File]::ReadAllText("$copy\_quarto-website.yml")
-    Check "the logo is used on the title page and website" ($settings.institution.logo -eq "images/Our_new_Logo 2.png" -and (Test-Path -LiteralPath "$source\Support Files\images_COPY\Our_new_Logo 2.png") -and $site.Contains('logo: "images/Our_new_Logo 2.png"') -and $site.Contains('logo-alt: "St. Mary''s & \"Test\" College logo"'))
+    Check "each logo is used in its place" ($settings.institution.logo -eq "images/Our_new_Logo 2.png" -and (Test-Path -LiteralPath "$source\Support Files\images_COPY\Our_new_Logo 2.png") -and (Test-Path -LiteralPath "$source\Support Files\images_COPY\Our Logo (White).png") -and $site.Contains('logo: "images/Our Logo (White).png"') -and $site.Contains('logo-alt: "St. Mary''s & \"Test\" College logo"'))
     $window.Close()
 
     Write-Host "The same copy, changing a detail"
@@ -152,6 +158,7 @@ try {
     Check "its own folder is suggested" ($ui.Source.Text -eq $source)
     Press "Next"
     Check "its details are filled in, and starter text is not" ($ui.CollegeName.Text -eq $college_name -and $ui.CityStateZip.Text -eq "" -and $ui.ReportDate.Text -eq "September 8, 2027")
+    Check "both logos are remembered" ($ui.Logo.Text -eq "$source\Support Files\images_COPY\Our_new_Logo 2.png" -and $ui.WebsiteLogo.Text -eq "$source\Support Files\images_COPY\Our Logo (White).png")
     $ui.CityStateZip.Text = "Anytown, NC 28000"
     $ui.ReportDate.Text = ""
     Press "Next"
@@ -185,6 +192,7 @@ try {
     Press "Next"
     $settings = Get-Settings
     Check "it is set up for those standards, with the college's details" ($settings.report -eq "focused" -and ($settings.standards -join ",") -eq "2.1,11,A" -and $settings.institution.name -eq $college_name)
+    Check "both logos come along" ($settings.institution.logo -eq "images/Our_new_Logo 2.png" -and @(Get-ChildItem -LiteralPath "$root\R&D folder (1)\Focused Report\Support Files\images_COPY" -Filter "Our*").Count -eq 2)
     Check "only their folders are made, and the old settings are kept" (@(Get-ChildItem -LiteralPath "$root\R&D folder (1)\Focused Report" -Directory | Where-Object { $_.Name -match "^(Standard|Attestation) " }).Count -eq 3 -and (Test-Path "$copy\report.quality-assurance.json"))
     $window.Close()
 

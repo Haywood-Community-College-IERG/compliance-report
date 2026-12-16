@@ -96,13 +96,13 @@ You can also give the answers on the command line:
 pwsh .\Setup-Report.ps1 -Report quality-assurance -SourcePath "C:\Users\me\Quality Assurance Report" -Institution "Haywood Community College"
 ```
 
-To fill in the title page at the same time, or to change it later, add any of these: `-Institution`, `-Address`, `-CityStateZip`, `-Website`, `-ContactName`, `-ContactTitle`, `-ContactPhone`, `-ReportDate`, and `-Logo`. For example:
+To fill in the title page at the same time, or to change it later, add any of these: `-Institution`, `-Address`, `-CityStateZip`, `-Website`, `-ContactName`, `-ContactTitle`, `-ContactPhone`, `-ReportDate`, `-Logo`, and `-WebsiteLogo`. For example:
 
 ```
 Setup-Report.bat -ReportDate "September 8, 2027" -Logo "C:\Pictures\College logo.png"
 ```
 
-`-Logo` copies the image to `Support Files` and uses it on both the PDF title page and the website.
+`-Logo` is for the PDF title page, which is white, so use a dark or full-color logo. `-WebsiteLogo` is for the bar at the top of the website, which is dark, so use a white or light one. Both images are copied to `Support Files`.
 
 ### Move on to the next step
 

@@ -43,6 +43,21 @@ $principles = Read-JsonFile (Join-Path $project "data\principles.json")
 # Settings from an older version have to be updated before Setup-Report can use them.
 $outdated = $existing -and (!$presets.ContainsKey("$($existing.report)") -or !(Test-Path (Join-Path $project "$($existing.principles_file)")))
 
+# The logos chosen before. Setup keeps its own copies in Support Files.
+$site_file = Join-Path $project "_quarto-website.yml"
+function Get-ChosenLogo {
+    param ([string]$name)
+    $file = $name.Split("/")[-1]
+    if (!$existing -or !$file -or $file -eq "GenericLogo.png") { return "" }
+    $path = Join-Path $existing.source.images_copy_path $file
+    if (Test-Path -LiteralPath $path) { return $path.Replace("/", "\") }
+    return ""
+}
+function Get-WebsiteLogo {
+    if ([IO.File]::ReadAllText($site_file) -match '(?m)^\s+logo:\s*"?([^"\r\n]+)') { return $Matches[1].Trim() }
+    return ""
+}
+
 # Each box on the College page, with its Setup-Report parameter and starter text.
 $boxes = [ordered]@{
     CollegeName  = @{ parameter = "Institution"; starter = "College Name"; value = { $existing.institution.name } }
@@ -53,7 +68,8 @@ $boxes = [ordered]@{
     ContactTitle = @{ parameter = "ContactTitle"; starter = "Contact Title"; value = { @($existing.institution.contacts)[0].title } }
     ContactPhone = @{ parameter = "ContactPhone"; starter = "Contact Phone"; value = { @($existing.institution.contacts)[0].phone } }
     ReportDate   = @{ parameter = "ReportDate"; starter = ""; value = { $existing.report_date } }
-    Logo         = @{ parameter = "Logo"; starter = ""; value = { "" } }
+    Logo         = @{ parameter = "Logo"; starter = ""; value = { Get-ChosenLogo "$($existing.institution.logo)" } }
+    WebsiteLogo  = @{ parameter = "WebsiteLogo"; starter = ""; value = { Get-ChosenLogo (Get-WebsiteLogo) } }
 }
 foreach ($name in $boxes.Keys) {
     $value = ""
@@ -315,10 +331,32 @@ function Test-Page {
         }
         "College" {
             if (!$ui.CollegeName.Text.Trim()) { $null = $ui.CollegeName.Focus(); return "Enter the college's name." }
-            $logo = $ui.Logo.Text.Trim().Trim('"')
-            if ($logo -and (!(Test-Path -LiteralPath $logo -PathType Leaf) -or $logo -notmatch "\.(png|jpe?g|svg)$")) { $null = $ui.Logo.Focus(); return "The logo must be a PNG, JPG, or SVG file that exists." }
+            foreach ($name in "Logo", "WebsiteLogo") {
+                $logo = Get-BoxText $name
+                if ($logo -and (!(Test-Path -LiteralPath $logo -PathType Leaf) -or $logo -notmatch "\.(png|jpe?g|svg)$")) { $null = $ui[$name].Focus(); return "The logo must be a PNG, JPG, or SVG file that exists." }
+            }
         }
     }
+}
+
+function Get-BoxText { param ([string]$name) return $ui[$name].Text.Trim().Trim('"') }
+
+function Show-Logo {
+    # Show a logo on the color it will be on. Windows cannot show an SVG file here.
+    param ([string]$name)
+    $path = Get-BoxText $name
+    $image = $null
+    if ($path -match "\.(png|jpe?g)$" -and (Test-Path -LiteralPath $path -PathType Leaf)) {
+        try {
+            $image = New-Object Windows.Media.Imaging.BitmapImage
+            $image.BeginInit()
+            $image.CacheOption = "OnLoad"   # so the file is not kept open
+            $image.UriSource = New-Object Uri($path)
+            $image.EndInit()
+        } catch { $image = $null }
+    }
+    $ui["${name}Preview"].Source = $image
+    $ui["${name}Back"].Visibility = $(if ($image) { "Visible" } else { "Collapsed" })
 }
 
 function Show-Summary {
@@ -328,10 +366,10 @@ function Show-Summary {
     $lines += "Source folder: $(Get-SourcePath)"
     $lines += "Starter folders and documents: $(if ($ui.CreateFolders.IsChecked) { 'create any that are missing' } else { 'do not create' })"
     $lines += ""
-    $names = [ordered]@{ CollegeName = "College"; Address = "Address"; CityStateZip = "City, state, ZIP"; Website = "Website"; ContactName = "Contact"; ContactTitle = "Contact's title"; ContactPhone = "Contact's phone"; ReportDate = "Report date"; Logo = "Logo" }
+    $names = [ordered]@{ CollegeName = "College"; Address = "Address"; CityStateZip = "City, state, ZIP"; Website = "Website"; ContactName = "Contact"; ContactTitle = "Contact's title"; ContactPhone = "Contact's phone"; ReportDate = "Report date"; Logo = "Logo for the PDF"; WebsiteLogo = "Logo for the website" }
     foreach ($name in $names.Keys) {
         $value = $ui[$name].Text.Trim()
-        if (!$value) { $value = $(if ($name -eq "Logo") { "no change" } else { "(fill in later)" }) }
+        if (!$value) { $value = "(fill in later)" }
         $lines += "$($names[$name]): $value"
     }
     if ($existing -and !(Test-SameReport)) { $lines += ""; $lines += "Your $($existing.titles.report) settings will be kept as report.$($existing.report).json." }
@@ -346,7 +384,9 @@ function Get-SetupArguments {
     $list = @("-NoProfile", "-NonInteractive", "-File", (Join-Path $project "Setup-Report.ps1"), "-Report", (Get-Report), "-SourcePath", (Get-SourcePath))
     if ((Get-Report) -ne "quality-assurance") { $list += "-Standards", ((Get-Standards) -join ",") }
     foreach ($name in $boxes.Keys) {
-        $value = $ui[$name].Text.Trim().Trim('"')
+        $value = Get-BoxText $name
+        # Pass the logos every time, so they are copied along if the source folder changes.
+        if ($name -like "*Logo") { if ($value) { $list += "-$name", $value }; continue }
         # Pass only what changed, so starter text stays where a box was left blank.
         if ($name -eq "CollegeName" -or $value -ne $boxes[$name].original) { $list += "-$($boxes[$name].parameter)", $value }
     }
@@ -411,19 +451,24 @@ $ui.Close.Add_Click({ $window.Close() })
 $ui.CheckAgain.Add_Click({ Start-ComputerCheck })
 $ui.Source.Add_TextChanged({ Show-Message ""; Update-SourceNote })
 $ui.CollegeName.Add_TextChanged({ Show-Message "" })
-$ui.Logo.Add_TextChanged({ Show-Message "" })
+foreach ($name in "Logo", "WebsiteLogo") {
+    $ui[$name].Add_TextChanged({ Show-Message ""; Show-Logo $this.Name })
+}
 $ui.BrowseSource.Add_Click({
     $dialog = New-Object Windows.Forms.FolderBrowserDialog
     $dialog.Description = "Choose the source folder, or make a new one"
     $dialog.SelectedPath = Get-SourcePath
     if ($dialog.ShowDialog() -eq "OK") { $ui.Source.Text = $dialog.SelectedPath }
 })
-$ui.BrowseLogo.Add_Click({
+function Select-Logo {
+    param ([string]$name, [string]$title)
     $dialog = New-Object Microsoft.Win32.OpenFileDialog
-    $dialog.Title = "Choose your college's logo"
+    $dialog.Title = $title
     $dialog.Filter = "Images (PNG, JPG, SVG)|*.png;*.jpg;*.jpeg;*.svg"
-    if ($dialog.ShowDialog($window)) { $ui.Logo.Text = $dialog.FileName }
-})
+    if ($dialog.ShowDialog($window)) { $ui[$name].Text = $dialog.FileName }
+}
+$ui.BrowseLogo.Add_Click({ Select-Logo "Logo" "Choose a dark or full-color logo for the PDF" })
+$ui.BrowseWebsiteLogo.Add_Click({ Select-Logo "WebsiteLogo" "Choose a white or light logo for the website" })
 $ui.OpenSource.Add_Click({ Start-Process -FilePath "explorer.exe" -ArgumentList "`"$(Get-SourcePath)`"" })
 $ui.OpenReport.Add_Click({ Start-Process -FilePath "explorer.exe" -ArgumentList "`"$(Join-Path $project 'Accreditation_Report')`"" })
 $window.Add_Closing({
@@ -435,6 +480,13 @@ $window.Add_Closing({
 })
 
 ### Start
+
+# Preview the website's logo on the top bar's real color, which colleges change in custom.scss.
+if ([IO.File]::ReadAllText((Join-Path $project "custom.scss")) -match '(?m)^\$custom1:\s*(#[0-9A-Fa-f]{6})\b') {
+    $ui.WebsiteLogoBack.Background = (New-Object Windows.Media.BrushConverter).ConvertFromString($Matches[1])
+}
+Show-Logo "Logo"
+Show-Logo "WebsiteLogo"
 
 $ui.ReportIntro.Text = "This copy of the project builds one report at a time. You can move on to the next one later by running this again."
 $start_report = "quality-assurance"
