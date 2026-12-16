@@ -125,3 +125,5 @@ Summary.pdf
 
 # Backups made by Update-Report.ps1
 /_updates
+# Settings from before each change (Edit-Settings and Setup-Report)
+/_backups

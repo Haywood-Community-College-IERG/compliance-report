@@ -47,6 +47,52 @@ function Join-Arguments {
     return ($list | ForEach-Object { '"' + (($_ -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }) -join " "
 }
 
+### Colors
+
+function Get-Brightness {
+    # How bright a color looks, from 0 (black) to 1 (white), as WCAG measures it.
+    param ([double]$red, [double]$green, [double]$blue)
+    $parts = foreach ($part in $red, $green, $blue) {
+        $part = $part / 255
+        if ($part -le 0.03928) { $part / 12.92 } else { [Math]::Pow(($part + 0.055) / 1.055, 2.4) }
+    }
+    return 0.2126 * $parts[0] + 0.7152 * $parts[1] + 0.0722 * $parts[2]
+}
+
+function Get-Ratio {
+    # The contrast of two brightnesses, from 1 (the same) to 21 (black on white).
+    param ([double]$one, [double]$two)
+    return ([Math]::Max($one, $two) + 0.05) / ([Math]::Min($one, $two) + 0.05)
+}
+
+function Get-Contrast {
+    # The contrast of two colors, such as "#7030A0". Text needs 4.5 or more (WCAG 2.1 AA).
+    param ([Windows.Media.Color]$one, [Windows.Media.Color]$two)
+    return Get-Ratio (Get-Brightness $one.R $one.G $one.B) (Get-Brightness $two.R $two.G $two.B)
+}
+
+function Test-LogoVisible {
+    # Whether enough of a logo stands out from the color behind it.
+    param ([string]$path, $color)
+    $small = New-Object Windows.Media.Imaging.BitmapImage
+    $small.BeginInit()
+    $small.CacheOption = "OnLoad"
+    $small.DecodePixelWidth = 80
+    $small.UriSource = New-Object Uri($path)
+    $small.EndInit()
+    $pixels = New-Object Windows.Media.Imaging.FormatConvertedBitmap($small, [Windows.Media.PixelFormats]::Bgra32, $null, 0)
+    $bytes = New-Object byte[] ($pixels.PixelWidth * $pixels.PixelHeight * 4)
+    $pixels.CopyPixels($bytes, $pixels.PixelWidth * 4, 0)
+    $behind = Get-Brightness $color.R $color.G $color.B
+    $solid = $seen = 0
+    for ($i = 0; $i -lt $bytes.Length; $i += 4) {
+        if ($bytes[$i + 3] -lt 128) { continue }   # see-through
+        $solid++
+        if ((Get-Ratio (Get-Brightness $bytes[$i + 2] $bytes[$i + 1] $bytes[$i]) $behind) -ge 2) { $seen++ }
+    }
+    return $solid -gt 0 -and $seen / $solid -ge 0.1
+}
+
 ### Running a program without freezing the window
 
 $work = $null

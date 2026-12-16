@@ -6,7 +6,10 @@
       "date": "2026-12-16",
       "notes": [
         "Start-Here.bat opens one window with buttons to set up, change settings, build, and update.",
-        "Edit-Settings.bat changes the settings in report.json in a window that explains each one. It can also add contacts, and add, remove, and reorder the sections of the report."
+        "Edit-Settings.bat changes the settings in a window that explains each one: titles, contacts, standards, the sections of the report and their order, folders, and file names. Earlier settings are kept with the date and time, and you can go back to them.",
+        "Its Branding page sets the website's and PDF's colors and logos, with a preview, and says when a color or logo is hard to see.",
+        "README_FIRST.docx, the guide for the people who read your report, is now filled in with your college's details and put in the finished report. To change its wording, edit the copy in Support Files.",
+        "The path at the top of each website page is easier to read."
       ],
       "settings": []
     },

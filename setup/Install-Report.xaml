@@ -107,6 +107,8 @@
             <TextBox x:Name="ContactTitle"/>
             <Label Content="Contact's _phone" Target="{Binding ElementName=ContactPhone}"/>
             <TextBox x:Name="ContactPhone"/>
+            <Label Content="Contact's _email, for the guide that comes with the report" Target="{Binding ElementName=ContactEmail}"/>
+            <TextBox x:Name="ContactEmail"/>
             <Label Content="Report _date, as it should appear" Target="{Binding ElementName=ReportDate}"/>
             <TextBox x:Name="ReportDate"/>
             <Separator Margin="0,16,0,4"/>

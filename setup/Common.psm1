@@ -87,6 +87,37 @@ function Get-LongPath {
     return "\\?\$full"
 }
 
+function Edit-ZipText {
+    # Rewrite one text part of a .docx with a script block ($xml in, $xml out).
+    param ($zip, [string]$name, [scriptblock]$change)
+    $entry = $zip.GetEntry($name)
+    if (!$entry) { return }
+    $reader = [IO.StreamReader]::new($entry.Open())
+    $xml = $reader.ReadToEnd()
+    $reader.Close()
+    $xml = & $change $xml
+    $entry.Delete()
+    $writer = [IO.StreamWriter]::new($zip.CreateEntry($name).Open(), $utf8)
+    $writer.Write($xml)
+    $writer.Close()
+}
+
+function Backup-Settings {
+    # Before a change, copy the files it changes to _backups, named with the date and time, and
+    # add a line to _backups/changes.txt that says what the change was. Returns the time used.
+    param ([string]$Project, [string[]]$Files, [string]$Change)
+    $folder = Join-Path $Project "_backups"
+    [void](New-Item -ItemType Directory -Force -Path $folder)
+    $time = Get-Date
+    while (Test-Path (Join-Path $folder "$($time.ToString('yyyy-MM-dd HHmmss')) *")) { $time = $time.AddSeconds(1) }
+    $stamp = $time.ToString("yyyy-MM-dd HHmmss")
+    foreach ($file in $Files | Where-Object { Test-Path -LiteralPath $_ }) {
+        Copy-Item -LiteralPath $file -Destination (Join-Path $folder "$stamp $(Split-Path $file -Leaf)")
+    }
+    [IO.File]::AppendAllText((Join-Path $folder "changes.txt"), "$stamp`t$Change$([Environment]::NewLine)", $utf8)
+    return $stamp
+}
+
 function Stop-Script {
     # Say what is wrong in plain words, without PowerShell's details, and stop.
     param ([string]$Message)
@@ -94,4 +125,4 @@ function Stop-Script {
     exit 1
 }
 
-Export-ModuleMember -Function Stop-Script, Read-Text, Write-Text, ConvertTo-Table, Read-Json, Format-JsonString, Format-Json, Get-RelativePath, Get-LongPath
+Export-ModuleMember -Function Stop-Script, Edit-ZipText, Backup-Settings, Read-Text, Write-Text, ConvertTo-Table, Read-Json, Format-JsonString, Format-Json, Get-RelativePath, Get-LongPath

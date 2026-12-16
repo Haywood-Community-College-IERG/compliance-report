@@ -74,6 +74,8 @@ param (
     [string]$ContactName,
     [string]$ContactTitle,
     [string]$ContactPhone,
+    # Goes in the guide for the people who read the report, not on the title page.
+    [string]$ContactEmail,
     [string]$ReportDate,
     # Image files, which are copied to Support Files. The PDF title page is white, so its logo
     # should be dark or full color. The website's top bar is dark, so its logo should be light.
@@ -102,7 +104,7 @@ $previous = if ($existing -and $Report -and $Report -ne $existing["report"] -and
 # only builds or fills in the source folder. -Force starts over with new settings.
 $reuse = $existing -and !$Force -and !$previous
 $given = $PSBoundParameters
-$changing = [bool]("Institution", "SourcePath", "Standards", "Address", "CityStateZip", "Website", "ContactName", "ContactTitle", "ContactPhone", "ReportDate", "Logo", "WebsiteLogo" | Where-Object { $given.ContainsKey($_) })
+$changing = [bool]("Institution", "SourcePath", "Standards", "Address", "CityStateZip", "Website", "ContactName", "ContactTitle", "ContactPhone", "ContactEmail", "ReportDate", "Logo", "WebsiteLogo" | Where-Object { $given.ContainsKey($_) })
 foreach ($image in $Logo, $WebsiteLogo) {
     if ($image -and !(Test-Path -LiteralPath $image -PathType Leaf)) {
         Stop-Script "Logo not found: $image"
@@ -158,11 +160,11 @@ if ($reuse) {
     $Report = $settings["report"]
     $templates = (Read-Preset $Report)["templates"]
     $principles_data = ConvertFrom-Json (Read-Text (Join-Path $PSScriptRoot $settings["principles_file"]))
-    $old_source = $settings["source"]["path"]
+    $old_source = $settings["source"]["path"].Replace("/", "\")
     if ($SourcePath) {
-        $SourcePath = $SourcePath.TrimEnd("\", "/")
+        $SourcePath = $SourcePath.Replace("/", "\").TrimEnd("\")
         foreach ($key in @($settings["source"].Keys | Where-Object { $_ -like "*path" })) {
-            $value = $settings["source"][$key]
+            $value = $settings["source"][$key].Replace("/", "\")
             if ($value.StartsWith($old_source)) { $settings["source"][$key] = $SourcePath + $value.Substring($old_source.Length) }
         }
     } else { $SourcePath = $old_source }
@@ -216,16 +218,16 @@ if (!$SourcePath) {
     $parent = if ($previous) { Split-Path $previous["source"]["path"] } else { $env:USERPROFILE }
     $SourcePath = Ask "Source folder" (Join-Path $parent $settings["titles"]["report"])
 }
-$SourcePath = $SourcePath.TrimEnd("\", "/")
+$SourcePath = $SourcePath.Replace("/", "\").TrimEnd("\")
 if ($previous -and ([IO.Path]::GetFullPath($SourcePath) -eq [IO.Path]::GetFullPath($previous["source"]["path"]))) {
     Stop-Script "The $($settings.titles.report) needs its own source folder, not the one for the $($previous['titles']['report'])."
 }
 
 $settings["source"] = [ordered]@{
     path               = $SourcePath
-    others_path        = "$SourcePath/Other Supporting Documents"
-    others_copy_path   = "$SourcePath/Support Files/Accreditation_Report_COPY"
-    images_copy_path   = "$SourcePath/Support Files/images_COPY"
+    others_path        = "$SourcePath\Other Supporting Documents"
+    others_copy_path   = "$SourcePath\Support Files\Accreditation_Report_COPY"
+    images_copy_path   = "$SourcePath\Support Files\images_COPY"
     # Word files and folders are named like "Standard 02.1", "Standard 22", or "Attestation A"
     standard_prefix    = "Standard "
     standard_suffix    = ""
@@ -301,6 +303,7 @@ if ($given.ContainsKey("ReportDate")) { $settings["report_date"] = $ReportDate }
 if ($given.ContainsKey("ContactName")) { $college["contacts"][0]["name"] = $ContactName }
 if ($given.ContainsKey("ContactTitle")) { $college["contacts"][0]["title"] = $ContactTitle }
 if ($given.ContainsKey("ContactPhone")) { $college["contacts"][0]["phone"] = $ContactPhone }
+if ($given.ContainsKey("ContactEmail")) { $college["contacts"][0]["email"] = $ContactEmail }
 if ($Logo) { $college["logo"] = "images/$(Split-Path $Logo -Leaf)" }
 
 ### Write report.json (in a fixed, readable order)
@@ -321,6 +324,7 @@ if ($previous) {
     Copy-Item -LiteralPath $report_json -Destination (Join-Path $PSScriptRoot $kept) -Force
     Write-Host "Kept the $($previous['titles']['report']) settings as $kept"
 }
+if ($existing) { [void](Backup-Settings $PSScriptRoot @($report_json, $(if ($WebsiteLogo) { Join-Path $PSScriptRoot "_quarto-website.yml" })) "Set up the $($settings['titles']['report'])") }
 Write-Text $report_json ((Format-Json $ordered) + [Environment]::NewLine)
 Write-Host ""
 Write-Host "Wrote report.json"
@@ -337,21 +341,6 @@ function New-Folder {
         New-Item -ItemType Directory -Force -Path $path | Out-Null
         Write-Host "  created  $path\"
     }
-}
-
-function Edit-ZipText {
-    # Rewrite one text part of a .docx with a script block ($xml in, $xml out).
-    param ($zip, [string]$name, [scriptblock]$change)
-    $entry = $zip.GetEntry($name)
-    if (!$entry) { return }
-    $reader = [IO.StreamReader]::new($entry.Open())
-    $xml = $reader.ReadToEnd()
-    $reader.Close()
-    $xml = & $change $xml
-    $entry.Delete()
-    $writer = [IO.StreamWriter]::new($zip.CreateEntry($name).Open(), $utf8)
-    $writer.Write($xml)
-    $writer.Close()
 }
 
 # The document properties of every Word file Setup creates (File > Info in Word):

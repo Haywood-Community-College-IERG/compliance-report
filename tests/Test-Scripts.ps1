@@ -47,8 +47,10 @@ try {
     Write-Host "Setup"
     $source = "$root\Jos$e & Co\Focused Report"
     $name = "St. Jos$e's College"
-    Check "setup succeeds" ((Run "Setup-Report.ps1" @("-Report", "focused", "-Standards", "2.1", "-SourcePath", $source, "-Institution", $name, "-ContactName", "Pat")) -eq 0)
+    Check "setup succeeds" ((Run "Setup-Report.ps1" @("-Report", "focused", "-Standards", "2.1", "-SourcePath", $source, "-Institution", $name, "-ContactName", "Pat & Co", "-ContactEmail", "pat@example.edu")) -eq 0)
     $settings = Read-Json "$copy\report.json"
+    $settings["institution"]["contacts"][0]["phone"] = ""
+    Write-Text "$copy\report.json" (Format-Json $settings)
     Check "report.json keeps accents, checkboxes, and one-item lists" ($settings["institution"]["name"] -eq $name -and $settings["judgment"] -eq "$box Met $box Not Met" -and $settings["standards"] -is [array] -and $settings["copy_files"] -is [array])
     $docx = "$source\Standard 02.1\Standard 02.1.docx"
     $zip = [IO.Compression.ZipFile]::OpenRead($docx)
@@ -72,9 +74,16 @@ try {
     Check "a curly apostrophe becomes a straight one" ($copied -contains "Dean's-Pol$($e)cy.pdf")
     Check "evidence with # and % gets a name that works in a link" ($copied -contains "100_pct-Review-_num3.pdf")
     $report = Read-Text "$copy\report.qmd"
-    Check "a single contact is on the title page" ($report.Contains('- name: "Pat"'))
+    Check "a single contact is on the title page" ($report.Contains('- name: "Pat & Co"'))
     Check "accents are right in the report" ($report.Contains($name))
     Check "the one standard is in the report" ($report.Contains("principles/Standard-02.1.qmd") -and (Test-Path "$copy\principles\Standard-02.1.qmd"))
+
+    $zip = [IO.Compression.ZipFile]::OpenRead("$copy\Accreditation_Report_COPY\README_FIRST.docx")
+    $reader = New-Object IO.StreamReader($zip.GetEntry("word/document.xml").Open())
+    $guide = @(([xml]$reader.ReadToEnd()).GetElementsByTagName("w:t") | ForEach-Object { $_.InnerText })
+    $reader.Dispose(); $zip.Dispose()
+    Check "the readers' guide is filled in" ($guide -contains "$name Focused Report" -and $guide -contains "Pat & Co" -and $guide -contains "pat@example.edu" -and $guide -contains "Focused-Report.pdf")
+    Check "nothing is left to fill in" (!($guide -match "\{[A-Z_]+\}"))
 
     Write-Host "Zip file"
     New-Item -ItemType Directory "$copy\Accreditation_Report\_site\a" -Force | Out-Null

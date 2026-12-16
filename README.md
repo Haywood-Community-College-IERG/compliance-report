@@ -106,7 +106,7 @@ You can also give the answers on the command line:
 Setup-Report.bat -Report quality-assurance -SourcePath "C:\Users\me\Quality Assurance Report" -Institution "Haywood Community College"
 ```
 
-To fill in the title page at the same time, or to change it later, add any of these: `-Institution`, `-Address`, `-CityStateZip`, `-Website`, `-ContactName`, `-ContactTitle`, `-ContactPhone`, `-ReportDate`, `-Logo`, and `-WebsiteLogo`. For example:
+To fill in the title page at the same time, or to change it later, add any of these: `-Institution`, `-Address`, `-CityStateZip`, `-Website`, `-ContactName`, `-ContactTitle`, `-ContactPhone`, `-ContactEmail`, `-ReportDate`, `-Logo`, and `-WebsiteLogo`. For example:
 
 ```
 Setup-Report.bat -ReportDate "September 8, 2027" -Logo "C:\Pictures\College logo.png"
@@ -174,9 +174,20 @@ Run:
 Edit-Settings.bat
 ```
 
-It shows the settings in `report.json` in a window that explains each one: titles and dates, the college and its contacts, the standards, the sections of the report and their order, folders, file names, and how often to look for a new version. It checks what you enter, changes only what you edit, and keeps the settings from before as `report.before-edit.json`.
+It explains each setting, checks what you enter, and changes only what you edit:
 
-To write a different report or add a new logo, use `Install-Report.bat`. To add a setting to the window, add it to the list at the top of `setup/Edit-Settings.ps1`.
+- **Report, College, Standards:** titles, dates, contacts, and which standards are included.
+- **Branding:** the colors and logos of the website and PDF, with a preview. It says when a color is hard to read or a logo is hard to see. These are in `custom.scss`, `_quarto-website.yml`, and `_quarto-pdf.yml`.
+- **Sections:** what is in the report, and in what order. It marks any section whose Word document or PDF is missing.
+- **Folders, File names:** where your files are and how they are named, with a sample of what the settings mean.
+
+**Earlier settings.** Each time you save, the files from before go in `_backups`, named with the date and time, such as `2026-12-16 141205 report.json`. `_backups/changes.txt` says what each change was. To go back, choose a change under **Other settings** and then **Restore**.
+
+To write a different report, use `Install-Report.bat`. To add a setting to the window, add it to the list at the top of `setup/Edit-Settings.ps1`.
+
+### The guide for your readers
+
+`README_FIRST.docx` tells the people who receive the report how to open it and who to ask for help. Each build fills in your college, the report, and your first contact, and puts it in the finished report. To change its wording, edit the copy in your source folder, in `Support Files\Accreditation_Report_COPY`. Keep the parts in curly braces, such as `{CONTACT_NAME}`, or type over them.
 
 ## Build the report
 

@@ -51,6 +51,7 @@ $boxes = [ordered]@{
     ContactName  = @{ parameter = "ContactName"; starter = "Contact Name"; value = { @($existing.institution.contacts)[0].name } }
     ContactTitle = @{ parameter = "ContactTitle"; starter = "Contact Title"; value = { @($existing.institution.contacts)[0].title } }
     ContactPhone = @{ parameter = "ContactPhone"; starter = "Contact Phone"; value = { @($existing.institution.contacts)[0].phone } }
+    ContactEmail = @{ parameter = "ContactEmail"; starter = ""; value = { @($existing.institution.contacts)[0].email } }
     ReportDate   = @{ parameter = "ReportDate"; starter = ""; value = { $existing.report_date } }
     Logo         = @{ parameter = "Logo"; starter = ""; value = { Get-ChosenLogo "$($existing.institution.logo)" } }
     WebsiteLogo  = @{ parameter = "WebsiteLogo"; starter = ""; value = { Get-ChosenLogo (Get-WebsiteLogo) } }
@@ -254,40 +255,6 @@ function Test-Page {
 
 function Get-BoxText { param ([string]$name) return $ui[$name].Text.Trim().Trim('"') }
 
-function Get-Brightness {
-    # How bright a color looks, from 0 (black) to 1 (white), as WCAG measures it.
-    param ([double]$red, [double]$green, [double]$blue)
-    $parts = foreach ($part in $red, $green, $blue) {
-        $part = $part / 255
-        if ($part -le 0.03928) { $part / 12.92 } else { [Math]::Pow(($part + 0.055) / 1.055, 2.4) }
-    }
-    return 0.2126 * $parts[0] + 0.7152 * $parts[1] + 0.0722 * $parts[2]
-}
-
-function Test-LogoVisible {
-    # Whether enough of a logo stands out from the color behind it.
-    param ([string]$path, $color)
-    $small = New-Object Windows.Media.Imaging.BitmapImage
-    $small.BeginInit()
-    $small.CacheOption = "OnLoad"
-    $small.DecodePixelWidth = 80
-    $small.UriSource = New-Object Uri($path)
-    $small.EndInit()
-    $pixels = New-Object Windows.Media.Imaging.FormatConvertedBitmap($small, [Windows.Media.PixelFormats]::Bgra32, $null, 0)
-    $bytes = New-Object byte[] ($pixels.PixelWidth * $pixels.PixelHeight * 4)
-    $pixels.CopyPixels($bytes, $pixels.PixelWidth * 4, 0)
-    $behind = Get-Brightness $color.R $color.G $color.B
-    $solid = $seen = 0
-    for ($i = 0; $i -lt $bytes.Length; $i += 4) {
-        if ($bytes[$i + 3] -lt 128) { continue }   # see-through
-        $solid++
-        $front = Get-Brightness $bytes[$i + 2] $bytes[$i + 1] $bytes[$i]
-        $contrast = ([Math]::Max($front, $behind) + 0.05) / ([Math]::Min($front, $behind) + 0.05)
-        if ($contrast -ge 2) { $seen++ }
-    }
-    return $solid -gt 0 -and $seen / $solid -ge 0.1
-}
-
 $logo_places = @{
     Logo        = @{ place = "the PDF's white title page"; better = "dark or full-color" }
     WebsiteLogo = @{ place = "the dark bar at the top of the website"; better = "white or light" }
@@ -326,7 +293,7 @@ function Show-Summary {
     $lines += "Source folder: $(Get-SourcePath)"
     $lines += "Starter folders and documents: $(if ($ui.CreateFolders.IsChecked) { 'create any that are missing' } else { 'do not create' })"
     $lines += ""
-    $names = [ordered]@{ CollegeName = "College"; Address = "Address"; CityStateZip = "City, state, ZIP"; Website = "Website"; ContactName = "Contact"; ContactTitle = "Contact's title"; ContactPhone = "Contact's phone"; ReportDate = "Report date"; Logo = "Logo for the PDF"; WebsiteLogo = "Logo for the website" }
+    $names = [ordered]@{ CollegeName = "College"; Address = "Address"; CityStateZip = "City, state, ZIP"; Website = "Website"; ContactName = "Contact"; ContactTitle = "Contact's title"; ContactPhone = "Contact's phone"; ContactEmail = "Contact's email"; ReportDate = "Report date"; Logo = "Logo for the PDF"; WebsiteLogo = "Logo for the website" }
     foreach ($name in $names.Keys) {
         $value = $ui[$name].Text.Trim()
         if (!$value) { $value = "(fill in later)" }

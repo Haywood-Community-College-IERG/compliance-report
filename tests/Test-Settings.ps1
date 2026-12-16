@@ -49,6 +49,20 @@ try {
     Check "saving with no changes leaves the file alone" ($ui.Status.Text -eq "Nothing has changed." -and (Read-Text "$copy\report.json") -ceq $before)
     Check "an unusual value is shown" ("$((Get-Box 'update_check_days').SelectedItem)" -eq "Every 3 days")
 
+    Check "every standard is checked when the report has them all" ((Get-Selected).Count -eq 32 -and $ui.StandardsCount.Text -eq "32 of 32 selected")
+    Check "folders have one kind of slash" (!($fields | Where-Object { $_.type -eq "folder" -and $_.box.Text.Contains("/") }) -and !("$($start['source']['others_path'])".Contains("/")))
+    Open-Page "Sections"
+    Check "missing files are marked" (($ui.Sections.Items -join "|") -like "Welcome|Overview (Word)|*Support (Word) - MISSING|*(Signatures.pdf) - MISSING*" -and $ui.SectionsNote.Text -like "3 missing.*")
+    Open-Page "Names"
+    Check "the sample matches the files setup made" ($ui.NamesSample.Text -like "*Standard 02.1.docx  (found*principles/Standard-02.1.html*Standard-02.1/Board-Policy-2.1.pdf")
+    (Get-Box "source.leading_zeros").IsChecked = $false
+    (Get-Box "output.replace_spaces").IsChecked = $false
+    (Get-Box "source.leading_zeros").RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+    Check "the sample follows the settings" ($ui.NamesSample.Text -like "*Standard 2.1.docx  (NOT FOUND*principles/Standard 02.1.html*Board Policy 2.1.pdf")
+    Save-Picture "Settings File names, not found"
+    (Get-Box "source.leading_zeros").IsChecked = $true
+    (Get-Box "output.replace_spaces").IsChecked = $true
+
     Write-Host "Mistakes"
     (Get-Box "titles.pdf_file").Text = "A/B"
     Open-Page "Other"
@@ -101,7 +115,8 @@ try {
     Check "sections are saved in order" ($last[0]["document"] -eq "History" -and $last[1]["pdf"] -eq "Letter.pdf" -and $last[1]["alt"] -eq "A signed letter")
     Check "the lists of files follow the sections" ((@($saved["documents"]) -join "|") -eq "Overview|Substantive Changes|Support|Extra|History" -and $saved["copy_files"] -contains "Letter.pdf")
     Check "everything else is as it was" ($saved["my_own"]["a"] -eq 1 -and $saved["update_check_days"] -eq 3 -and (Format-Json $saved["source"]) -eq (Format-Json $start["source"]) -and (@($saved.Keys) -join ",") -eq (@($start.Keys) -join ","))
-    Check "the settings from before are kept" ((Read-Text "$copy\report.before-edit.json") -ceq $before)
+    $kept = @(Get-ChildItem "$copy\_backups\* report.json")
+    Check "the settings from before are kept, with the date and time" ($kept.Count -eq 1 -and $kept[0].Name -match "^\d{4}-\d\d-\d\d \d{6} report\.json$" -and (Read-Text $kept[0].FullName) -ceq $before)
 
     Write-Host "Folders, standards, and choices"
     (Get-Box "source.path").Text = "Reports"
@@ -109,12 +124,66 @@ try {
     Check "a folder has to be a full path" ($ui.Message.Text -like "Source folder must be a full path*")
     (Get-Box "source.path").Text = "C:\New Place"
     (Get-Box "update_check_days").SelectedIndex = 3
+    Press "ClearAll"
+    Press "Save"
+    Check "a report needs at least one standard" ($ui.Message.Text -like "Select at least one*" -and $ui.Heading.Text -eq "Standards")
     foreach ($item in $ui.Standards.Children) { if ($item.Tag -in "2.1", "A") { $item.IsChecked = $true } }
     Press "Save"
     $saved = Read-Saved
-    Check "folders inside the source folder move with it" ($saved["source"]["others_path"] -eq "C:\New Place/Other Supporting Documents" -and $saved["source"]["images_copy_path"] -like "C:\New Place*")
+    Check "folders inside the source folder move with it" ($saved["source"]["others_path"] -eq "C:\New Place\Other Supporting Documents" -and $saved["source"]["images_copy_path"] -like "C:\New Place*")
     Check "standards are a list, and never is the number 0" ((Format-Json $saved["standards"] -Compress) -eq '["2.1","A"]' -and (Read-Text "$copy\report.json").Contains('"update_check_days": 0'))
     Check "it says to run setup for new folders" ($ui.Status.Text -like "*run Install-Report.bat.")
+
+    Press "SelectAll"
+    Press "Save"
+    Check "select all is every standard" ((Format-Json (Read-Saved)["standards"] -Compress) -eq "[]")
+
+    Write-Host "Branding"
+    (Get-Box "source.path").Text = $source
+    Press "Save"
+    $scss = Read-Text "$copy\custom.scss"
+    $site = Read-Text "$copy\_quarto-website.yml"
+    Open-Page "Branding"
+    Check "the colors and logos are shown" ((Get-Box "custom1").Text -eq "#7030A0" -and "$((Get-Box 'site_logo').SelectedItem)" -eq "GenericLogo.png" -and "$($ui.DemoBar.Background)" -eq "#FF7030A0" -and $ui.DemoLogo.Source)
+    (Get-Box "custom1").Text = "#FFEE00"
+    Check "a color that is hard to read is explained" ($ui.BrandNotes.Text -like "Main color: hard to read with white text*needs 4.5*darker color*")
+    Save-Picture "Settings Branding, hard to read"
+    (Get-Box "custom1").Text = "green"
+    Press "Save"
+    Check "a color has to be a color" ($ui.Message.Text -like "Main color must be a color such as*")
+    Copy-Item "$copy\to_copy\Support Files\images_COPY\Mountain.png" "$root\Our Logo.png"
+    Add-Image "$root\Our Logo.png"
+    (Get-Box "custom1").Text = "#004B33"
+    (Get-Box "pdf_link").Text = "#004B33"
+    foreach ($name in "site_logo", "institution.logo") { (Get-Box $name).SelectedItem = "Our Logo.png" }
+    Check "a dark logo on the dark bar has a warning" ($ui.BrandNotes.Text -like "*The website's logo is hard to see there*")
+    (Get-Box "site_logo").SelectedItem = "GenericLogo.png"
+    (Get-Box "logo_alt").Text = "Our College logo"
+    Save-Picture "Settings Branding, green"
+    Press "Save"
+    $new_scss = Read-Text "$copy\custom.scss"
+    Check "the theme has the new color, and the rest is as it was" ($new_scss -match '(?m)^\$custom1: #004B33 !default; // Set in Edit-Settings\.bat\r?$' -and ($new_scss -replace '(?m)^\$custom1.*$', '') -ceq ($scss -replace '(?m)^\$custom1.*$', ''))
+    Check "the website and PDF have their parts" ((Read-Text "$copy\_quarto-website.yml").Contains('logo-alt: "Our College logo"') -and (Read-Text "$copy\_quarto-pdf.yml").Contains('rgb("#004B33")') -and (Read-Saved)["institution"]["logo"] -eq "images/Our Logo.png")
+    $now = Read-Text "$copy\custom.scss"
+    Press "OriginalColors"
+    Check "the original colors come back" ((Get-Box "custom1").Text -eq "#7030A0")
+    (Get-Box "custom1").Text = "#004B33"; (Get-Box "pdf_link").Text = "#004B33"
+
+    Write-Host "Going back"
+    function Confirm-Choice { return $true }
+    Open-Page "Other"
+    Save-Picture "Settings Other settings, backups"
+    Check "each change is listed with its time and what it was" ("$($ui.Backups.Items[0])" -match "^\d{4}-\d\d-\d\d \d+:\d\d:\d\d [AP]M, before: Main color; Links in the PDF;")
+    # As if an update had changed the theme since.
+    Write-Text "$copy\custom.scss" ($now + "// From an update`n")
+    Show-Settings
+    $ui.Backups.SelectedIndex = $ui.Backups.Items.Count - 1
+    Press "Restore"
+    Check "the oldest one puts back every setting" ((Read-Text "$copy\report.json") -ceq $before -and (Get-Box "custom1").Text -eq "#7030A0" -and (Get-Box "pdf_link").Text -eq "#5B2C83" -and (Get-Box "logo_alt").Text -eq "College logo")
+    Check "but keeps what is not a setting" ((Read-Text "$copy\custom.scss").Contains("// From an update"))
+    $ui.Backups.SelectedIndex = 0
+    Press "Restore"
+    Check "going back can be undone" ((Get-Box "custom1").Text -eq "#004B33" -and (Read-Saved)["institution"]["name"] -eq "Our College")
 
     Write-Host "Closing, and changes from somewhere else"
     $script:asked = @()

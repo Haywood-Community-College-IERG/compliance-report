@@ -1,0 +1,8 @@
+/* Fixes for the website that do not belong in custom.scss, which colleges edit.
+   ConvertFrom-Docx-To-Md.ps1 adds this file when custom.scss has the color it fixes. */
+
+/* The path at the top of a page was dark text on a dark background. */
+.quarto-page-breadcrumbs .breadcrumb,
+.breadcrumb {
+  background-color: #f8f9fa;
+}

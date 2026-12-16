@@ -740,6 +740,8 @@ $principles_page = $converted_others["Principles"]
 $site = [System.Collections.Generic.List[string]]::new()
 $site.Add("# Written by ConvertFrom-Docx-To-Md.ps1 from $config. Changes here are overwritten on the next conversion.")
 $site.Add("# _quarto-website.yml includes this file (metadata-files).")
+$theme = "$PSScriptRoot/custom.scss"
+if ((Test-Path -LiteralPath $theme) -and (Read-Text $theme) -match '(?m)^\$breadcrumb-bg:\s*\$gray-700\b') { $site.Add("css: templates/website.css") }
 $site.Add("website:")
 $site.Add("  title: $(Q (Get-Setting $titles 'website'))")
 $site.Add("  sidebar:")
@@ -843,3 +845,34 @@ if ($others_copy_path -and (Test-Path -Path $others_copy_path -PathType Containe
     Write-Host "Copying files from $others_copy_path to .\$loc_others_copy_path"
     Copy-Item -Path "$others_copy_path\*" -Destination ".\$loc_others_copy_path" -Force
 }
+
+### README_FIRST.docx: the guide for the people who read the report
+
+# A college's own copy is in Support Files. One set up before 2.5.0 may not have it.
+$guide = Join-Path $destination_path "Accreditation_Report_COPY/README_FIRST.docx"
+if (!$others_copy_path -or !(Test-Path -LiteralPath (Join-Path $others_copy_path "README_FIRST.docx"))) {
+    [void](New-Item -ItemType Directory -Force -Path (Split-Path $guide))
+    Copy-Item -LiteralPath "$PSScriptRoot/to_copy/Support Files/Accreditation_Report_COPY/README_FIRST.docx" -Destination $guide -Force
+}
+$contact = @(Get-Setting $institution "contacts" | Where-Object { $_ }) | Select-Object -First 1
+$details = [ordered]@{
+    "{INSTITUTION}" = Get-Setting $institution "name"; "{REPORT_TITLE}" = $report_title; "{PDF_FILE}" = $pdf_file
+    "{CONTACT_NAME}" = Get-Setting $contact "name"; "{CONTACT_EMAIL}" = Get-Setting $contact "email"; "{CONTACT_PHONE}" = Get-Setting $contact "phone"
+}
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$zip = [IO.Compression.ZipFile]::Open((Get-LongPath $guide), [IO.Compression.ZipArchiveMode]::Update)
+try {
+    foreach ($name in "word/document.xml", "docProps/core.xml") {
+        Edit-ZipText $zip $name {
+            param($xml)
+            foreach ($key in $details.Keys) {
+                $value = "$($details[$key])".Trim()
+                # With nothing to put there, leave the whole line out.
+                if (!$value) { $xml = [regex]::Replace($xml, '<w:p[ >](?:(?!<w:p[ >]).)*?' + [regex]::Escape($key) + '.*?</w:p>', "", "Singleline") }
+                $xml = $xml.Replace($key, [Security.SecurityElement]::Escape($value))
+            }
+            return $xml
+        }
+    }
+} finally { $zip.Dispose() }
+Write-Host "Filled in README_FIRST.docx, the guide for the people who read the report"
