@@ -109,24 +109,32 @@
             <TextBox x:Name="ContactPhone"/>
             <Label Content="Report _date, as it should appear" Target="{Binding ElementName=ReportDate}"/>
             <TextBox x:Name="ReportDate"/>
+            <Separator Margin="0,16,0,4"/>
             <Label Content="_Logo for the PDF" Target="{Binding ElementName=Logo}"/>
             <TextBlock TextWrapping="Wrap" Margin="0,0,0,4" Text="The title page is white, so choose a dark or full-color logo (PNG, JPG, or SVG)."/>
             <DockPanel>
               <Button x:Name="BrowseLogo" DockPanel.Dock="Right" Content="Brow_se..." Margin="8,0,0,0" AutomationProperties.Name="Browse for this logo: Logo for the PDF"/>
               <TextBox x:Name="Logo" AutomationProperties.HelpText="The title page is white, so choose a dark or full-color logo (PNG, JPG, or SVG)."/>
             </DockPanel>
-            <Border x:Name="LogoBack" Background="White" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1" Padding="12" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="Collapsed">
-              <Image x:Name="LogoPreview" Height="48" Stretch="Uniform" AutomationProperties.Name="Preview: Logo for the PDF"/>
-            </Border>
+            <DockPanel x:Name="LogoPanel" Margin="0,6,0,0" Visibility="Collapsed">
+              <Border x:Name="LogoBack" DockPanel.Dock="Left" Background="White" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1" Padding="12" VerticalAlignment="Top">
+                <Image x:Name="LogoPreview" Height="48" MaxWidth="260" Stretch="Uniform" AutomationProperties.Name="Preview: Logo for the PDF"/>
+              </Border>
+              <TextBlock x:Name="LogoNote" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
+            <Separator Margin="0,16,0,4"/>
             <Label Content="Lo_go for the website" Target="{Binding ElementName=WebsiteLogo}"/>
             <TextBlock TextWrapping="Wrap" Margin="0,0,0,4" Text="The bar at the top of the website is dark, so choose a white or light logo (PNG, JPG, or SVG)."/>
             <DockPanel>
               <Button x:Name="BrowseWebsiteLogo" DockPanel.Dock="Right" Content="Browse..." Margin="8,0,0,0" AutomationProperties.Name="Browse for this logo: Logo for the website"/>
               <TextBox x:Name="WebsiteLogo" AutomationProperties.HelpText="The bar at the top of the website is dark, so choose a white or light logo (PNG, JPG, or SVG)."/>
             </DockPanel>
-            <Border x:Name="WebsiteLogoBack" Background="#7030A0" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1" Padding="12" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="Collapsed">
-              <Image x:Name="WebsiteLogoPreview" Height="48" Stretch="Uniform" AutomationProperties.Name="Preview: Logo for the website"/>
-            </Border>
+            <DockPanel x:Name="WebsiteLogoPanel" Margin="0,6,0,0" Visibility="Collapsed">
+              <Border x:Name="WebsiteLogoBack" DockPanel.Dock="Left" Background="#7030A0" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1" Padding="12" VerticalAlignment="Top">
+                <Image x:Name="WebsiteLogoPreview" Height="48" MaxWidth="260" Stretch="Uniform" AutomationProperties.Name="Preview: Logo for the website"/>
+              </Border>
+              <TextBlock x:Name="WebsiteLogoNote" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
           </StackPanel>
         </ScrollViewer>
 

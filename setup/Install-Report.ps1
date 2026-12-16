@@ -340,6 +340,45 @@ function Test-Page {
 
 function Get-BoxText { param ([string]$name) return $ui[$name].Text.Trim().Trim('"') }
 
+function Get-Brightness {
+    # How bright a color looks, from 0 (black) to 1 (white), as WCAG measures it.
+    param ([double]$red, [double]$green, [double]$blue)
+    $parts = foreach ($part in $red, $green, $blue) {
+        $part = $part / 255
+        if ($part -le 0.03928) { $part / 12.92 } else { [Math]::Pow(($part + 0.055) / 1.055, 2.4) }
+    }
+    return 0.2126 * $parts[0] + 0.7152 * $parts[1] + 0.0722 * $parts[2]
+}
+
+function Test-LogoVisible {
+    # Whether enough of a logo stands out from the color behind it.
+    param ([string]$path, $color)
+    $small = New-Object Windows.Media.Imaging.BitmapImage
+    $small.BeginInit()
+    $small.CacheOption = "OnLoad"
+    $small.DecodePixelWidth = 80
+    $small.UriSource = New-Object Uri($path)
+    $small.EndInit()
+    $pixels = New-Object Windows.Media.Imaging.FormatConvertedBitmap($small, [Windows.Media.PixelFormats]::Bgra32, $null, 0)
+    $bytes = New-Object byte[] ($pixels.PixelWidth * $pixels.PixelHeight * 4)
+    $pixels.CopyPixels($bytes, $pixels.PixelWidth * 4, 0)
+    $behind = Get-Brightness $color.R $color.G $color.B
+    $solid = $seen = 0
+    for ($i = 0; $i -lt $bytes.Length; $i += 4) {
+        if ($bytes[$i + 3] -lt 128) { continue }   # see-through
+        $solid++
+        $front = Get-Brightness $bytes[$i + 2] $bytes[$i + 1] $bytes[$i]
+        $contrast = ([Math]::Max($front, $behind) + 0.05) / ([Math]::Min($front, $behind) + 0.05)
+        if ($contrast -ge 2) { $seen++ }
+    }
+    return $solid -gt 0 -and $seen / $solid -ge 0.1
+}
+
+$logo_places = @{
+    Logo        = @{ place = "the PDF's white title page"; better = "dark or full-color" }
+    WebsiteLogo = @{ place = "the dark bar at the top of the website"; better = "white or light" }
+}
+
 function Show-Logo {
     # Show a logo on the color it will be on. Windows cannot show an SVG file here.
     param ([string]$name)
@@ -355,7 +394,15 @@ function Show-Logo {
         } catch { $image = $null }
     }
     $ui["${name}Preview"].Source = $image
-    $ui["${name}Back"].Visibility = $(if ($image) { "Visible" } else { "Collapsed" })
+    $ui["${name}Panel"].Visibility = $(if ($image) { "Visible" } else { "Collapsed" })
+    if (!$image) { return }
+    $place = $logo_places[$name]
+    $ui["${name}Note"].Text = "$(Split-Path $path -Leaf) on $($place.place)."
+    if (!(Test-LogoVisible $path $ui["${name}Back"].Background.Color)) {
+        $ui["${name}Note"].Text += " It is hard to see there. Choose a $($place.better) logo."
+        $ui["${name}Note"].FontWeight = "SemiBold"
+    } else { $ui["${name}Note"].FontWeight = "Normal" }
+    Send-Announcement $ui["${name}Note"]
 }
 
 function Show-Summary {

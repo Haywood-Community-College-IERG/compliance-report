@@ -129,6 +129,10 @@ try {
     $ui.Logo.Text = $logo
     $ui.WebsiteLogo.Text = $light_logo
     Check "each logo is shown on its background" ($ui.LogoBack.IsVisible -and $ui.WebsiteLogoBack.IsVisible -and "$($ui.WebsiteLogoBack.Background)" -eq "#FF7030A0")
+    Check "logos that can be seen have no warning" (!$ui.LogoNote.Text.Contains("hard to see") -and !$ui.WebsiteLogoNote.Text.Contains("hard to see"))
+    $ui.Logo.Text = $light_logo
+    Check "a white logo on the white page has a warning" ($ui.LogoNote.Text.Contains("Our Logo (White).png on the PDF's white title page. It is hard to see there."))
+    $ui.Logo.Text = $logo
     Save-Picture "4 College"
     $ui.PageCollege.ScrollToEnd()
     Save-Picture "4 College, logos"
