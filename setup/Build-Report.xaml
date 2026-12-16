@@ -29,7 +29,9 @@
       <TextBlock x:Name="ReportTitle" DockPanel.Dock="Top" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
       <TextBlock x:Name="ReportInfo" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,4,0,12"/>
 
-      <CheckBox x:Name="CheckWebsite" DockPanel.Dock="Top" Margin="0,0,0,12" Content="Also check that the website is _accessible (adds a few minutes)"/>
+      <CheckBox x:Name="CheckWebsite" DockPanel.Dock="Top" Margin="0,0,0,8" Content="Also check that the website is _accessible (adds a few minutes)"/>
+      <CheckBox x:Name="Trace" DockPanel.Dock="Top" Margin="0,0,0,12" Content="Put extra _detail in the log, for finding a hard problem"
+                AutomationProperties.HelpText="The log also says how each piece of text was read"/>
 
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
         <Button x:Name="Build" Content="_Build the report" IsDefault="True" FontWeight="SemiBold" Margin="0,0,8,0"/>

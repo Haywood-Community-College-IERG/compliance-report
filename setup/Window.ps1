@@ -168,13 +168,15 @@ $timer.Interval = [TimeSpan]::FromMilliseconds(250)
 $timer.Add_Tick({
     $ended = $script:work.process.HasExited
     $text = Read-Work
-    if ($text.Length -ne $script:work.shown) {
-        $script:work.shown = $text.Length
+    # A trace can be many thousands of lines. They go in the log, but showing them would be slow.
+    $short = [regex]::Replace($text, "(?m)^\[trace\][^\n]*\n?", "")
+    if ($short.Length -ne $script:work.shown) {
+        $script:work.shown = $short.Length
         if ($script:work.show) {
-            $script:work.show.Text = $text
+            $script:work.show.Text = $short
             $script:work.show.ScrollToEnd()
         }
-        if ($script:work.progress) { & $script:work.progress $text }
+        if ($script:work.progress) { & $script:work.progress $short }
     }
     if (!$ended) { return }
     $timer.Stop()

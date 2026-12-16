@@ -14,7 +14,7 @@ $ErrorActionPreference = "Stop"
 $layout_file = "Build-Report.xaml"
 $busy_question = "The report is still building. Stop it and close?"
 . (Join-Path $PSScriptRoot "Window.ps1")
-$busy_buttons = @("Build", "CheckWebsite", "OpenWebsite", "OpenPdf", "OpenFolder")
+$busy_buttons = @("Build", "CheckWebsite", "Trace", "OpenWebsite", "OpenPdf", "OpenFolder")
 
 $settings = Read-JsonFile (Join-Path $project "report.json")
 $finished = Join-Path $project "Accreditation_Report"
@@ -130,14 +130,18 @@ function Start-Build {
     $ui.Progress.IsIndeterminate = $true
     $ui.Output.Text = ""
     $ui.Stop.IsEnabled = $true
+    # render.bat uses this. The program gets it when it starts, so it can be cleared right after.
+    $script:tracing = [bool]$ui.Trace.IsChecked
+    $env:REPORT_TRACE = $(if ($script:tracing) { "--trace" } else { "" })
     Start-BatchFile "convert_and_render.bat" { param ($code, $text) Complete-Build $code $text } $ui.Output { param ($text) Show-Steps $text "working" }
+    $env:REPORT_TRACE = ""
 }
 
 function Save-BuildLog {
     # The log starts with how it turned out and the things to fix.
     param ([string]$text, $problems)
     $summary = @("$($ui.Message.Text) $($ui.Status.Text)".Trim()) + (Format-Problems $problems)
-    Save-Log "Build" $text ($summary -join "`n")
+    Save-Log $(if ($script:tracing) { "Build with trace" } else { "Build" }) $text ($summary -join "`n")
     $ui.OpenLogs.IsEnabled = $true
 }
 

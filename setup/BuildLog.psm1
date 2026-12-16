@@ -49,6 +49,7 @@ function Get-Problems {
     # the same one, so each is listed once.
     param ([string]$text)
     $list = New-Object Collections.ArrayList
+    $text = [regex]::Replace($text, "(?m)^\[trace\][^\n]*\n?", "")   # none are in a trace, and it can be very long
     foreach ($line in $text -split "\r?\n" | Where-Object { $_ -match "^\s*(\(W\)|WARN(ING)?:)" } | Select-Object -Unique) {
         # The same thing as "Standard file not found", from the PDF.
         if ($line -match "left as plain text: that section is not in this report") { continue }

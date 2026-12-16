@@ -117,6 +117,12 @@ try {
     Check "only the newest 30 logs are kept" (@(Get-ChildItem "$copy\_logs").Count -eq 30 -and (Test-Path $log.FullName))
 
     Write-Host "The same build in a terminal"
+    $ui.Trace.IsChecked = $true
+    Press "Build"
+    $ui.Trace.IsChecked = $false
+    $log = Get-ChildItem "$copy\_logs\* Build with trace.txt" | Select-Object -Last 1
+    Check "the window can trace too, in the log but not on screen" ([IO.File]::ReadAllText($log.FullName).Contains("[trace]") -and !$ui.Output.Text.Contains("[trace]") -and $ui.ProblemHeading.Text -eq "4 things to fix" -and !$env:REPORT_TRACE)
+    Remove-Item -LiteralPath $log.FullName
     $window_log = $text -replace "(?s)^[^\n]*\n(.*?)-{70}.*", '$1'
     $said = & cmd.exe /d /c "`"$copy\convert_and_render_log.bat`" trace" | Out-String
     $log = Get-ChildItem "$copy\_logs\* Build with trace.txt" | Select-Object -Last 1
