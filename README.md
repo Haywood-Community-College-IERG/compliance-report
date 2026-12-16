@@ -156,6 +156,18 @@ It writes **`report.json`**, the one settings file the other scripts read. Open 
 
 The defaults for each report are in `reports/quality-assurance.json`, `reports/focused.json`, and `reports/response.json`. The Quality Assurance Report's parts (signatures, substantive changes, standards, attestations, Institutional Summary Form) carry over from the old Compliance Certification, without part numbers. Update them there when The Commission publishes the template for the new reports. `report.json` is not committed (it is in `.gitignore`), so each clone keeps its own.
 
+## Build the report
+
+Run:
+
+```
+Build-Report.bat
+```
+
+It builds the website and PDF, shows how far along it is, and lists what to fix in the Word documents: missing evidence files, links to standards that are not in the report, pictures without alt text, skipped heading levels, and missing documents. Choose **Open in Word** beside one to fix it, then build again. It can also check the website's accessibility.
+
+To build from the command line, run `convert_and_render.bat`. The finished report is in `Accreditation_Report` and `Accreditation_Report.zip` either way.
+
 ## Update to a new version
 
 To bring your copy of the project up to date, run:
@@ -191,7 +203,7 @@ Once a day, `convert_and_render.bat` asks GitHub whether there is a newer versio
 
 1. Change the number in `VERSION`.
 2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
-3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, and `tests\Test-Installer.ps1 -Build`.
+3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, `tests\Test-Installer.ps1 -Build`, and `tests\Test-Builder.ps1`.
 4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
 
 ## Configure Quarto

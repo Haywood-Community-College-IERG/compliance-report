@@ -730,4 +730,4 @@ if ($blank) { Write-Host "  1. Open report.json and fill in what is missing from
 else { Write-Host "  1. Look over report.json. The title page is filled in." }
 Write-Host "  2. Write each narrative (the Word document in each folder under $SourcePath)"
 Write-Host "     and put its evidence PDFs in that folder's _Artifacts folder."
-Write-Host "  3. Run convert_and_render.bat to build the website and PDF."
+Write-Host "  3. Run Build-Report.bat (or convert_and_render.bat) to build the website and PDF."

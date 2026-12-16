@@ -65,12 +65,26 @@ IF "%TRACE%"=="trace" (
     ECHO Tracing output.
 )
 
+:: A PDF that is open in Acrobat cannot be replaced. Say so now, not after everything is built.
+FOR %%f IN ("%DST_PATH%\%AccredShareLocalDir%\*.pdf") DO (
+    2>NUL (>>"%%f" (CALL )) || (
+        ECHO ERROR: Close %%~nxf in the program that has it open, then build again.
+        EXIT /b 1
+    )
+)
+
 ECHO Migrate Word documents to markdown.
 IF "%TRACE%"=="trace" (
     ECHO Trace output to ConvertFrom-Docx-To-Md.log.
     CMD /C .\ConvertFrom-Docx-To-Md.bat >ConvertFrom-Docx-To-Md.log 2>&1 
 ) ELSE (
     CMD /C .\ConvertFrom-Docx-To-Md.bat
+)
+
+@REM Without this, the pages from the last build would be built again.
+IF ERRORLEVEL 1 (
+    ECHO Error occurred while converting the Word documents. Exiting.
+    EXIT /b 1
 )
 
 ECHO.
@@ -115,9 +129,18 @@ DEL /Q /S "%DST_PATH%\%AccredShareLocalDir%\*.*" >NUL 2>&1
 
 ECHO.
 ECHO Move new files to share folder.
-ROBOCOPY "%DST_PATH%\%SITE_FLDR%" "%DST_PATH%\%AccredShareLocalDir%\%SITE_FLDR%" /S /MOVE /NFL /NDL /NJH /NJS /NP /NS /NC
-ROBOCOPY "%DST_PATH%\%BOOK_FLDR%" "%DST_PATH%\%AccredShareLocalDir%" /S /MOVE /NFL /NDL /NJH /NJS /NP /NS /NC
-ROBOCOPY "%DST_PATH%\%AccredShareCopyLocalDir%" "%DST_PATH%\%AccredShareLocalDir%" /S /NFL /NDL /NJH /NJS /NP /NS /NC
+SET "COPY_OPTIONS=/R:3 /W:2 /NFL /NDL /NJH /NJS /NP /NS /NC"
+SET "COPY_FAILED="
+ROBOCOPY "%DST_PATH%\%SITE_FLDR%" "%DST_PATH%\%AccredShareLocalDir%\%SITE_FLDR%" /S /MOVE %COPY_OPTIONS%
+IF ERRORLEVEL 8 SET COPY_FAILED=1
+ROBOCOPY "%DST_PATH%\%BOOK_FLDR%" "%DST_PATH%\%AccredShareLocalDir%" /S /MOVE %COPY_OPTIONS%
+IF ERRORLEVEL 8 SET COPY_FAILED=1
+ROBOCOPY "%DST_PATH%\%AccredShareCopyLocalDir%" "%DST_PATH%\%AccredShareLocalDir%" /S %COPY_OPTIONS%
+IF ERRORLEVEL 8 SET COPY_FAILED=1
+IF DEFINED COPY_FAILED (
+    ECHO ERROR: Some files could not be copied to %AccredShareLocalDir%. Close any of its files that are open, then build again.
+    EXIT /b 1
+)
 
 :: Once a day, say so if there is a newer version of this project (update_check_days in report.json).
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Update-Report.ps1" -Check

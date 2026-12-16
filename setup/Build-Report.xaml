@@ -1,0 +1,58 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Build your accreditation report" Width="860" Height="720" MinWidth="640" MinHeight="520"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="16,6"/>
+      <Setter Property="MinWidth" Value="90"/>
+    </Style>
+  </Window.Resources>
+  <DockPanel>
+    <Border x:Name="Header" DockPanel.Dock="Top" Background="#5B2C83" Padding="24,14">
+      <TextBlock x:Name="HeaderText" Text="Build your accreditation report" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="0,1,0,0" Padding="24,12">
+      <DockPanel>
+        <Button x:Name="Close" DockPanel.Dock="Right" Content="Close" IsCancel="True"/>
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="OpenWebsite" Content="Open _website" Margin="0,0,8,0"/>
+          <Button x:Name="OpenPdf" Content="Open _PDF" Margin="0,0,8,0"/>
+          <Button x:Name="OpenFolder" Content="Open _folder" Margin="0,0,8,0" AutomationProperties.Name="Open the folder with the finished report"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <DockPanel Margin="24,16,24,16">
+      <TextBlock x:Name="ReportTitle" DockPanel.Dock="Top" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock x:Name="ReportInfo" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,4,0,12"/>
+
+      <CheckBox x:Name="CheckWebsite" DockPanel.Dock="Top" Margin="0,0,0,12" Content="Also check that the website is _accessible (adds a few minutes)"/>
+
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+        <Button x:Name="Build" Content="_Build the report" IsDefault="True" FontWeight="SemiBold" Margin="0,0,8,0"/>
+        <Button x:Name="Stop" Content="_Stop" IsEnabled="False"/>
+      </StackPanel>
+
+      <TextBlock x:Name="Message" DockPanel.Dock="Top" Foreground="#A80000" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+      <TextBlock x:Name="Status" DockPanel.Dock="Top" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
+      <StackPanel x:Name="Steps" DockPanel.Dock="Top" Margin="0,0,0,4" Visibility="Collapsed"/>
+      <ProgressBar x:Name="Progress" DockPanel.Dock="Top" Height="6" Margin="0,0,0,12" Visibility="Collapsed" AutomationProperties.Name="Building"/>
+
+      <Expander x:Name="Details" DockPanel.Dock="Bottom" Header="_Details, for getting help" Visibility="Collapsed" Margin="0,12,0,0">
+        <TextBox x:Name="Output" Height="180" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas" FontSize="12" Padding="6" Margin="0,6,0,0"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Everything the build wrote"/>
+      </Expander>
+
+      <DockPanel x:Name="ProblemPanel" Visibility="Collapsed">
+        <TextBlock x:Name="ProblemHeading" DockPanel.Dock="Top" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,6"/>
+        <Border BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="True" AutomationProperties.Name="Things to fix">
+            <StackPanel x:Name="Problems" Margin="12,10,12,0"/>
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+    </DockPanel>
+  </DockPanel>
+</Window>

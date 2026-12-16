@@ -26,4 +26,5 @@ ECHO Converting DOCX files to MD files...
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0ConvertFrom-Docx-To-Md.ps1" -config "%~dp0report.json" %*
 
-ENDLOCAL
+:: Pass a failure on to convert_and_render.bat.
+EXIT /b %errorlevel%

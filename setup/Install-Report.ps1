@@ -2,7 +2,8 @@
 #
 # The window only collects answers. Check-Computer.ps1 checks and installs programs,
 # Setup-Report.ps1 sets up the report, and convert_and_render.bat builds it, so the window and
-# the command line always do the same thing. The layout is in Install-Report.xaml.
+# the command line always do the same thing. The layout is in Install-Report.xaml, and what it
+# shares with the build window is in Window.ps1.
 #
 # This runs in the PowerShell that comes with Windows (5.1). Use only plain ASCII characters here.
 param (
@@ -11,28 +12,12 @@ param (
 )
 
 $ErrorActionPreference = "Stop"
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
-$project = Split-Path $PSScriptRoot
-Import-Module (Join-Path $PSScriptRoot "Computer.psm1") -Force
-
-$layout = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "Install-Report.xaml"))
-$window = [Windows.Markup.XamlReader]::Parse($layout)
-$ui = @{}
-foreach ($match in [regex]::Matches($layout, 'x:Name="(\w+)"')) { $ui[$match.Groups[1].Value] = $window.FindName($match.Groups[1].Value) }
-
-if ([Windows.SystemParameters]::HighContrast) {
-    $ui.Header.Background = [Windows.SystemColors]::WindowBrush
-    $ui.HeaderText.Foreground = [Windows.SystemColors]::WindowTextBrush
-    $ui.Message.Foreground = [Windows.SystemColors]::WindowTextBrush
-}
+$layout_file = "Install-Report.xaml"
+$busy_question = "Setup is still working. Stop it and close?"
+. (Join-Path $PSScriptRoot "Window.ps1")
+$busy_buttons = @("Back", "Next")
 
 ### What this copy already has
-
-function Read-JsonFile {
-    param ([string]$path)
-    if (!(Test-Path -LiteralPath $path)) { return $null }
-    return [IO.File]::ReadAllText($path) | ConvertFrom-Json
-}
 
 $reports = [ordered]@{ "quality-assurance" = $ui.ReportQA; "focused" = $ui.ReportFocused; "response" = $ui.ReportResponse }
 $presets = @{}
@@ -103,80 +88,9 @@ function Get-ReportTitle { return $presets[(Get-Report)].titles.report }
 function Get-Standards { return @($ui.Standards.Children | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag }) }
 function Update-Count { $ui.StandardsCount.Text = "$(@(Get-Standards).Count) selected" }
 
-function Show-Message {
-    # Also has a screen reader say it.
-    param ([string]$text)
-    $ui.Message.Text = $text
-    if ($text) { Send-Announcement $ui.Message }
-}
-
-function Send-Announcement {
-    param ($element)
-    $peer = [Windows.Automation.Peers.UIElementAutomationPeer]::CreatePeerForElement($element)
-    if ($peer) { try { $peer.RaiseAutomationEvent("LiveRegionChanged") } catch { } }   # needs a recent .NET
-}
-
-function Join-Arguments {
-    # Quote each argument the way Windows programs expect.
-    param ([string[]]$list)
-    return ($list | ForEach-Object { '"' + (($_ -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }) -join " "
-}
-
-$work = $null
-
-function Start-Work {
-    # Run a program without freezing the window. Its output is shown in $show (if given), and
-    # $done runs at the end with the exit code and everything the program wrote.
-    param ([string]$program, [string]$arguments, [scriptblock]$done, $show, [switch]$OwnWindow)
-    # Programs installed after this window opened are on the saved PATH.
-    $env:Path = Add-SavedPath $script:start_path
-    $options = @{ FilePath = $program; ArgumentList = $arguments; WorkingDirectory = $project; PassThru = $true }
-    $script:work = @{ done = $done; show = $show; shown = 0; files = @() }
-    if (!$OwnWindow) {
-        $script:work.files = @([IO.Path]::GetTempFileName(), [IO.Path]::GetTempFileName())
-        $options += @{ RedirectStandardOutput = $script:work.files[0]; RedirectStandardError = $script:work.files[1]; WindowStyle = "Hidden" }
-    }
-    $script:work.process = Start-Process @options
-    $null = $script:work.process.Handle   # without this, the exit code is lost
-    $ui.Back.IsEnabled = $ui.Next.IsEnabled = $false
-    $timer.Start()
-}
-
-function Read-Work {
-    $text = ""
-    foreach ($file in $script:work.files) {
-        $stream = [IO.File]::Open($file, "Open", "Read", "ReadWrite")
-        $text += (New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8)).ReadToEnd()
-        $stream.Dispose()
-    }
-    return $text -replace "\x1b\[[0-9;]*[A-Za-z]", ""
-}
-
-$start_path = $env:Path
-$env:NO_COLOR = "1"
-$timer = New-Object Windows.Threading.DispatcherTimer
-$timer.Interval = [TimeSpan]::FromMilliseconds(250)
-$timer.Add_Tick({
-    $ended = $script:work.process.HasExited
-    $text = Read-Work
-    if ($script:work.show -and $text.Length -ne $script:work.shown) {
-        $script:work.show.Text = $text
-        $script:work.show.ScrollToEnd()
-        $script:work.shown = $text.Length
-    }
-    if (!$ended) { return }
-    $timer.Stop()
-    $finished = $script:work
-    $script:work = $null
-    $finished.files | ForEach-Object { Remove-Item -LiteralPath $_ -ErrorAction SilentlyContinue }
-    $ui.Back.IsEnabled = $ui.Next.IsEnabled = $true
-    & $finished.done $finished.process.ExitCode $text
-})
-
 ### Computer page
 
 $check_script = Join-Path $project "Check-Computer.ps1"
-$windows_powershell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $tools = @()
 
 function Start-ComputerCheck {
@@ -451,9 +365,9 @@ function Start-Setup {
         if (!$ui.TestBuild.IsChecked) { Stop-Setup $true "Your report is set up."; return }
         $ui.Status.Text = "Your report is set up. Building it now, which can take a minute or two..."
         Send-Announcement $ui.Status
-        Start-Work "cmd.exe" "/d /s /c `"`"$(Join-Path $project 'convert_and_render.bat')`"`"" {
+        Start-BatchFile "convert_and_render.bat" {
             param ($code, $text)
-            if ($code -eq 0) { Stop-Setup $true "Your report is set up, and it builds. Next, write the narratives in the source folder." }
+            if ($code -eq 0) { Stop-Setup $true "Your report is set up, and it builds. Next, write the narratives in the source folder. To build the report again, run Build-Report.bat." }
             else { Stop-Setup $true "Your report is set up, but it did not build. The message below says why." }
             $ui.OpenReport.Visibility = $(if ($code -eq 0) { "Visible" } else { "Collapsed" })
         } $ui.Output
@@ -517,14 +431,6 @@ $ui.BrowseLogo.Add_Click({ Select-Logo "Logo" "Choose a dark or full-color logo 
 $ui.BrowseWebsiteLogo.Add_Click({ Select-Logo "WebsiteLogo" "Choose a white or light logo for the website" })
 $ui.OpenSource.Add_Click({ Start-Process -FilePath "explorer.exe" -ArgumentList "`"$(Get-SourcePath)`"" })
 $ui.OpenReport.Add_Click({ Start-Process -FilePath "explorer.exe" -ArgumentList "`"$(Join-Path $project 'Accreditation_Report')`"" })
-$window.Add_Closing({
-    if (!$script:work) { return }
-    $answer = [Windows.MessageBox]::Show($window, "Setup is still working. Stop it and close?", $window.Title, "YesNo", "Warning", "No")
-    if ($answer -ne "Yes") { $_.Cancel = $true; return }
-    $timer.Stop()
-    if ($script:work -and !$script:work.process.HasExited) { & taskkill.exe /T /F /PID $script:work.process.Id | Out-Null }
-})
-
 ### Start
 
 # Preview the website's logo on the top bar's real color, which colleges change in custom.scss.
