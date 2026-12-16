@@ -34,10 +34,11 @@ try {
     Check "PATH does not repeat folders" ((Add-SavedPath "C:\a;$root\saved") -eq "C:\a;$root\saved")
     Check "PATH is put back" ($env:Path -eq "$root\bin;$env:SystemRoot\System32")
 
-    # A stand-in for winget that writes down what it was asked and "installs" PowerShell 7.
-    Set-Content "$root\bin\winget.bat" "@ECHO %*>`"$root\asked.txt`"`r`n@ECHO @ECHO 7.7.1>`"$root\saved\pwsh.bat`""
-    Check "an install is confirmed by looking again" (Install-ComputerTool -Name "PowerShell 7")
-    Check "winget is asked for the right package" ((Get-Content "$root\asked.txt") -like "install --id Microsoft.PowerShell --exact*")
+    Remove-Item "$root\bin\quarto.bat"
+    # A stand-in for winget that writes down what it was asked and "installs" Quarto.
+    Set-Content "$root\bin\winget.bat" "@ECHO %*>`"$root\asked.txt`"`r`n@ECHO @ECHO 1.11.9>`"$root\saved\quarto.bat`""
+    Check "an install is confirmed by looking again" (Install-ComputerTool -Name "Quarto")
+    Check "winget is asked for the right package" ((Get-Content "$root\asked.txt") -like "install --id Posit.Quarto --exact*")
     Set-Content "$root\bin\winget.bat" "@EXIT /b 1"
     Check "a failed install is reported" (!(Install-ComputerTool -Name "Google Chrome"))
     Set-Content "$root\bin\winget.bat" "@EXIT /b -1978335215"

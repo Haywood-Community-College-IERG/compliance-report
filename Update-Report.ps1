@@ -1,4 +1,4 @@
-#Requires -Version 7
+#Requires -Version 5.1
 <#
 .SYNOPSIS
 Update this copy of the project to the newest version, and bring report.json up to date.
@@ -10,13 +10,14 @@ would change first, and nothing changes until you agree. Your own edits are kept
 file that is changed is backed up in the _updates folder.
 
 An older copy that does not have this script can use it too: save this one file in the
-project folder and run it.
+project folder, open a terminal there, and run:
+    powershell -ExecutionPolicy Bypass -File .\Update-Report.ps1
 
 .EXAMPLE
-pwsh .\Update-Report.ps1
-pwsh .\Update-Report.ps1 -Preview
-pwsh .\Update-Report.ps1 -Undo
-pwsh .\Update-Report.ps1 -Check     # what convert_and_render.bat runs
+Update-Report.bat
+Update-Report.bat -Preview
+Update-Report.bat -Undo
+Update-Report.bat -Check     # what convert_and_render.bat runs
 #>
 param (
     # Show what would change, and stop.
@@ -39,6 +40,7 @@ param (
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8   # before any output, so checkboxes show
 $ProgressPreference = "SilentlyContinue"
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12   # GitHub needs it
 $project = $PSScriptRoot
 $repo = "Haywood-Community-College-IERG/compliance-report"
 
@@ -62,7 +64,7 @@ if ($Check) {
     # This runs during a build, so a problem here must never stop the build or get in its way.
     try {
         $days = 1
-        $settings = Get-Content (Join-Path $project "report.json") -Raw | ConvertFrom-Json
+        $settings = ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $project "report.json")))
         if ($null -ne $settings.update_check_days) { $days = [double]$settings.update_check_days }
         $stamp = Join-Path $project "_updates/last-check.txt"
         $due = !(Test-Path $stamp) -or (Get-Item $stamp).LastWriteTime.AddDays($days) -le (Get-Date)
@@ -94,7 +96,7 @@ try {
                 Write-Host "Downloading version $latest..."
                 New-Item -ItemType Directory -Path $temp | Out-Null
                 $zip = Join-Path $temp "new.zip"
-                Invoke-WebRequest "https://github.com/$repo/archive/refs/tags/v$latest.zip" -OutFile $zip
+                Invoke-WebRequest -UseBasicParsing "https://github.com/$repo/archive/refs/tags/v$latest.zip" -OutFile $zip
                 $new = $zip
             }
         } catch {

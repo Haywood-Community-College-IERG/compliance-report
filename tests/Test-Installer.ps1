@@ -92,7 +92,7 @@ try {
     Write-Host "A new copy"
     . "$copy\setup\Install-Report.ps1" -NoShow
     Open-Window
-    Check "every program is listed" ($tools.Count -ge 6 -and $ui.Tools.Children.Count -eq $tools.Count)
+    Check "every program is listed" ($tools.Count -ge 5 -and $ui.Tools.Children.Count -eq $tools.Count)
     Save-Picture "1 Computer"
     $real = $tools
     $script:tools = @($real | ForEach-Object { $t = $_.PSObject.Copy(); if ($t.name -in "Quarto", "Java", "veraPDF") { $t.status = "missing"; $t.version = $null }; $t })
@@ -208,7 +208,7 @@ try {
     Wait-Work
     Check "a failed install says what to do, and the list comes back" ($ui.Message.Text -like "Google Chrome was not installed.*" -and $ui.Tools.Children.Count -eq $tools.Count)
     $window.Close()
-    [IO.File]::WriteAllText("$copy\Setup-Report.ps1", "Write-Error 'A made-up problem'; exit 1")
+    [IO.File]::WriteAllText("$copy\Setup-Report.ps1", "Import-Module '$copy\setup\Common.psm1'; Stop-Script 'A made-up problem'")
     . "$copy\setup\Install-Report.ps1" -NoShow
     Open-Window
     1..5 | ForEach-Object { Press "Next" }

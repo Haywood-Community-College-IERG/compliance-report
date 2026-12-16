@@ -6,8 +6,7 @@ Check that this computer has the programs the project needs, and offer to instal
 Run it with Check-Computer.bat. It asks before installing each program. The list of programs
 is in setup/Computer.psm1.
 
-This runs in the PowerShell that comes with Windows, because PowerShell 7 may be what is
-missing. Use only plain ASCII characters here.
+This runs in the PowerShell that comes with Windows. Use only plain ASCII characters here.
 
 .EXAMPLE
 Check-Computer.bat

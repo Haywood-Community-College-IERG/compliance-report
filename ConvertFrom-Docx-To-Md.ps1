@@ -1,4 +1,4 @@
-#Requires -Version 7
+#Requires -Version 5.1
 <#
 .SYNOPSIS
 Convert the Word documents for an accreditation report to Quarto Markdown, copy the
@@ -72,6 +72,7 @@ param (
 )
 
 $ErrorActionPreference = "Stop"
+Import-Module (Join-Path $PSScriptRoot "setup\Common.psm1") -Force
 
 # .NET file methods resolve relative paths against the process folder, which is not
 # always PowerShell's current folder. Make them agree. (Paths stay relative so pandoc
@@ -97,12 +98,12 @@ function dbg {
 ### Settings: report.json, then command-line parameters
 
 if (Test-Path -Path $config -PathType Leaf) {
-    $cfg = Get-Content -Path $config -Raw | ConvertFrom-Json
+    $cfg = ConvertFrom-Json (Read-Text $config)
     Write-Host "Report: $($cfg.titles.report) (settings from $config)"
 } else {
     $preset = "$PSScriptRoot/reports/quality-assurance.json"
     Write-Warning "$config not found. Run Setup-Report.ps1 to set up this project. Using the Quality Assurance Report defaults ($preset)."
-    $cfg = Get-Content -Path $preset -Raw | ConvertFrom-Json
+    $cfg = ConvertFrom-Json (Read-Text $preset)
 }
 
 function Get-Setting {
@@ -165,6 +166,7 @@ $documents = @(Get-Setting $cfg "documents")
 $others_copy = @(Get-Setting $cfg "copy_files")
 $parts = @(Get-Setting $cfg "parts")
 
+$curly_apostrophe = [string][char]0x2019
 function Get-DestName {
     # File and folder names in the project: optionally spaces to dashes, and Word's
     # curly apostrophe to a straight one.
@@ -173,7 +175,7 @@ function Get-DestName {
     if ($replace_spaces) {
         $name = $name -replace " ", "-"
     }
-    return $name -replace "’", "'"
+    return $name.Replace($curly_apostrophe, "'")
 }
 
 # Pad the first part of a standard number to two digits: "5.4" -> "05.4", "3.1" -> "03.1",
@@ -202,22 +204,19 @@ function Format-StdNumber {
 # A YAML double-quoted string (JSON strings are valid YAML).
 function Q {
     param ([string]$s)
-    return ($s | ConvertTo-Json)
+    return Format-JsonString $s
 }
 
 ### Check the settings
 
 if (!$source_path -or !(Test-Path -Path $source_path -PathType Container)) {
-    Write-Error "Source folder not found: '$source_path'. Set source.path in $config (or use -source_path)."
-    exit 1
+    Stop-Script "Source folder not found: '$source_path'. Set source.path in $config (or use -source_path)."
 }
 if ($evidencefldr_in_standard -and $evidencefldr_contains_standard) {
-    Write-Error "Use only one of -evidencefldr_in_standard and -evidencefldr_contains_standard."
-    exit 1
+    Stop-Script "Use only one of -evidencefldr_in_standard and -evidencefldr_contains_standard."
 }
 if (!(Test-Path -Path $principles_file -PathType Leaf)) {
-    Write-Error "Principles file not found: $principles_file"
-    exit 1
+    Stop-Script "Principles file not found: $principles_file"
 }
 foreach ($optional in @($others_source_path)) {
     if ($optional -and !(Test-Path -Path $optional -PathType Container)) {
@@ -233,8 +232,7 @@ if (Get-Command quarto -ErrorAction SilentlyContinue) {
     $pandoc_cmd = @("pandoc")
     Write-Warning "Quarto not found on the PATH; using the separately installed pandoc."
 } else {
-    Write-Error "Neither quarto nor pandoc was found on the PATH."
-    exit 1
+    Stop-Script "Neither quarto nor pandoc was found on the PATH."
 }
 
 function Invoke-Pandoc {
@@ -250,7 +248,7 @@ function Invoke-Pandoc {
     }
 }
 
-$principles = Get-Content -Path $principles_file -Raw | ConvertFrom-Json
+$principles = ConvertFrom-Json (Read-Text $principles_file)
 Write-Host "Using standards from: $($principles.edition) ($($principles.date))"
 
 $standards_numbers = @($principles.report_standards)
@@ -264,8 +262,7 @@ if ($standards_override.Count -gt 0) {
 }
 
 if ($standards_numbers.Count -eq 0) {
-    Write-Error "No report_standards listed in $principles_file"
-    exit 1
+    Stop-Script "No report_standards listed in $principles_file"
 }
 
 # Each standard and attestation in the principles file, by number ("2.1") or letter ("A").
@@ -400,7 +397,7 @@ function Convert-Docx {
 
     # Decode the percent-encoded characters Word leaves in link targets.
     $text = [regex]::Replace($text, $url_pattern, { param($m) $url_decode[$m.Value.ToUpper()] })
-    $text = $text -replace "’", "'"
+    $text = $text.Replace($curly_apostrophe, "'")
 
     if (!$keep_framing) {
         # Paragraphs in the Framing style arrive as a fenced block; take the whole block out.
@@ -434,10 +431,12 @@ function Get-Artifacts {
 
     [void](New-Item -ItemType Directory -Force -Path $dst_fldr_str)
 
-    foreach ($file in Get-ChildItem -Path $src_fldr_str -File) {
-        $dst_file = "$dst_fldr_str/$(Get-DestName $file.Name)"
-        dbg -group "GetArtifacts" -msg "copy $($file.FullName) to $dst_file"
-        Copy-Item -LiteralPath $file.FullName -Destination $dst_file -Force
+    foreach ($file in [IO.Directory]::GetFiles((Get-LongPath $src_fldr_str))) {
+        # Skip hidden files, such as the ones Word makes while a document is open.
+        if ([IO.File]::GetAttributes($file) -band [IO.FileAttributes]::Hidden) { continue }
+        $dst_file = "$dst_fldr_str/$(Get-DestName $file.Substring($file.LastIndexOf("\") + 1))"
+        dbg -group "GetArtifacts" -msg "copy $file to $dst_file"
+        [IO.File]::Copy($file, (Get-LongPath $dst_file), $true)
     }
 }
 
@@ -645,15 +644,14 @@ $report = [System.Collections.Generic.List[string]]::new()
 $report.Add("---")
 $report.Add("# Written by ConvertFrom-Docx-To-Md.ps1 from $config. Changes here are overwritten on the next conversion.")
 if ($report_title) { $report.Add("title: $(Q $report_title)") }
-$subtitle = @((Get-Setting $institution "name"), (Get-Setting $institution "address"), (Get-Setting $institution "city_state_zip")) |
-    Where-Object { $_ } | Join-String -Separator ", "
+$subtitle = @((Get-Setting $institution "name"), (Get-Setting $institution "address"), (Get-Setting $institution "city_state_zip") | Where-Object { $_ }) -join ", "
 if ($subtitle) { $report.Add("subtitle: $(Q $subtitle)") }
-$contacts = @(Get-Setting $institution "contacts") | Where-Object { $_ -and $_.name }
+$contacts = @(Get-Setting $institution "contacts" | Where-Object { $_ -and $_.name })
 if ($contacts.Count -gt 0) {
     $report.Add("author:")
     foreach ($c in $contacts) {
         $report.Add("  - name: $(Q $c.name)")
-        $affiliation = @($c.title, $c.phone) | Where-Object { $_ } | Join-String -Separator ", "
+        $affiliation = @($c.title, $c.phone | Where-Object { $_ }) -join ", "
         if ($affiliation) { $report.Add("    affiliation: $(Q $affiliation)") }
     }
 }

@@ -1,24 +1,27 @@
-#Requires -Version 7
 <#
 .SYNOPSIS
 Test Update-Report on copies of the older versions.
 
 .DESCRIPTION
-Run this from a git clone, with an internet connection. It makes copies of older versions in
+Run this from a git clone, with an internet connection:
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Updater.ps1
+It works in PowerShell 7 too. Versions 2.1 and 2.2 start an update there, so test both.
+ It makes copies of older versions in
 a temporary folder, updates them to the version in this working folder, and checks the result.
 #>
 $ErrorActionPreference = "Stop"
+$shell = (Get-Process -Id $PID).Path
 $repo = Split-Path $PSScriptRoot
 $root = Join-Path ([IO.Path]::GetTempPath()) "updater-test-$([guid]::NewGuid())"
 New-Item -ItemType Directory $root | Out-Null
 $script:failed = 0
-$changes = Get-Content "$repo/data/changes.json" -Raw | ConvertFrom-Json
+Import-Module "$repo/setup/Common.psm1" -Force
+$changes = ConvertFrom-Json (Read-Text "$repo/data/changes.json")
 $v1_1 = ($changes.before_version_file | Where-Object version -eq "1.1").archive
 $v1_0 = ($changes.before_version_file | Where-Object version -eq "1.0").archive
 
 function Check { param ([string]$what, [bool]$ok)
-    Write-Host "  $($ok ? 'pass' : 'FAIL')  $what" -ForegroundColor ($ok ? "Green" : "Red")
-    if (!$ok) { $script:failed++ }
+    if ($ok) { Write-Host "  pass  $what" -ForegroundColor Green } else { Write-Host "  FAIL  $what" -ForegroundColor Red; $script:failed++ }
 }
 function New-Copy { param ([string]$name, [string]$version)
     # What someone gets from GitHub's Download Zip, plus the one file an older copy needs.
@@ -29,7 +32,8 @@ function New-Copy { param ([string]$name, [string]$version)
     return $dir
 }
 function Update { param ([string]$dir, [string[]]$options)
-    $script:output = (pwsh -NoProfile -NonInteractive -File "$dir/Update-Report.ps1" @options 2>&1 | Out-String)
+    $ErrorActionPreference = "Continue"
+    $script:output = (& $shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$dir/Update-Report.ps1" @options 2>&1 | Out-String) -replace "\r?\n(?=\S)", "`n"
     return $LASTEXITCODE
 }
 function Get-State { param ([string]$dir)
@@ -52,7 +56,11 @@ try {
 
     Write-Host "2.0.0, customized"
     $dir = New-Copy "customized" "v2.0.0"
-    pwsh -NoProfile -NonInteractive -File "$dir/Setup-Report.ps1" -Report quality-assurance -SourcePath "$root/source" -Institution "Test College" -NoFolders | Out-Null
+    # As version 2.0.0 would have written it (its Setup-Report needs PowerShell 7).
+    $settings = ConvertFrom-Json ([IO.File]::ReadAllText("$dir/reports/quality-assurance.json"))
+    $settings.PSObject.Properties.Remove("templates")
+    $settings | Add-Member institution @{ name = "Test College" }
+    [IO.File]::WriteAllText("$dir/report.json", ($settings | ConvertTo-Json -Depth 10))
     Edit "$dir/custom.scss" '$custom1: #7030A0' '$custom1: #004B33'
     Add-Content "$dir/README.md" "Our own note"
     $before = Get-State $dir
@@ -100,7 +108,7 @@ try {
 
     Write-Host "1.1, Compliance Certification"
     $dir = New-Copy "certification" $v1_1
-    $settings = Get-Content "$dir/reports/reaffirmation.json" -Raw | ConvertFrom-Json -AsHashtable
+    $settings = Read-Json "$dir/reports/reaffirmation.json"
     $settings.Remove("templates")
     $settings["response"] = $false
     $settings["standards"] = @("5.4", "11")
@@ -108,12 +116,12 @@ try {
     $settings["institution"] = @{ name = "Test College"; contacts = @(@{ name = "A"; title = "B"; phone = "C" }) }
     $settings["source"] = @{ path = "C:\our folder"; qep_path = "x"; core_requirement_suffix = "" }
     $settings["my_setting"] = 1
-    $settings | ConvertTo-Json -Depth 10 | Set-Content "$dir/report.json"
+    Write-Text "$dir/report.json" (Format-Json $settings)
     Edit "$dir/_quarto-website.yml" "images/Mountain.png" "images/Ours.png"
     Edit "$dir/ConvertFrom-Docx-To-Md.ps1" "#Requires -Version 7" "#Requires -Version 7`n# Our edit"
     Check "update succeeds" ((Update $dir @("-From", $new, "-Yes")) -eq 0)
-    $now = Get-Content "$dir/report.json" -Raw | ConvertFrom-Json
-    $preset = Get-Content "$new/reports/quality-assurance.json" -Raw | ConvertFrom-Json
+    $now = ConvertFrom-Json (Read-Text "$dir/report.json")
+    $preset = ConvertFrom-Json (Read-Text "$new/reports/quality-assurance.json")
     Check "report is quality-assurance, step 1" ($now.report -eq "quality-assurance" -and $now.step -eq 1)
     Check "heading is renamed and has the new default" ($now.titles.principles_heading -eq $preset.titles.principles_heading -and !$now.titles.requirements_heading)
     Check "unchanged defaults are updated" ($now.titles.report -eq $preset.titles.report -and $now.judgment -eq $preset.judgment -and $now.parts.Count -eq $preset.parts.Count)

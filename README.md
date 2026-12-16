@@ -24,7 +24,7 @@ To check your computer for everything below, and install what is missing, run:
 Check-Computer.bat
 ```
 
-It says what each program is for and asks before installing each one. PowerShell 7 and Quarto are required; the rest are optional. Add `-NoInstall` to only check.
+It says what each program is for and asks before installing each one. Quarto is required; the rest are optional. Add `-NoInstall` to only check.
 
 ### Quarto
 
@@ -39,7 +39,7 @@ The `compliance-report` repository needs Quarto 1.10 or later. Quarto includes e
 - **pandoc**, which converts the Word documents. The conversion script runs `quarto pandoc`, so you do not need a separate pandoc install.
 - **Typst**, which builds the PDF. TinyTeX (LaTeX) is no longer needed.
 
-You also need **PowerShell 7** (`pwsh`) to run the conversion scripts.
+The scripts run in the PowerShell that comes with Windows, so there is nothing else to install.
 
 ### Accessibility checking tools
 
@@ -93,7 +93,7 @@ It asks:
 You can also give the answers on the command line:
 
 ```
-pwsh .\Setup-Report.ps1 -Report quality-assurance -SourcePath "C:\Users\me\Quality Assurance Report" -Institution "Haywood Community College"
+Setup-Report.bat -Report quality-assurance -SourcePath "C:\Users\me\Quality Assurance Report" -Institution "Haywood Community College"
 ```
 
 To fill in the title page at the same time, or to change it later, add any of these: `-Institution`, `-Address`, `-CityStateZip`, `-Website`, `-ContactName`, `-ContactTitle`, `-ContactPhone`, `-ReportDate`, `-Logo`, and `-WebsiteLogo`. For example:
@@ -179,7 +179,7 @@ It finds the newest version on GitHub and shows what is new, how many files woul
 
 It does not change your Word documents or evidence. Run `Setup-Report.bat -CreateFolders` afterward to bring the starter narratives up to date.
 
-**If your copy does not have `Update-Report.bat`**, download `Update-Report.ps1` from GitHub into the project folder and run `pwsh .\Update-Report.ps1`.
+**If your copy does not have `Update-Report.bat`**, download `Update-Report.ps1` from GitHub into the project folder and run `powershell -ExecutionPolicy Bypass -File .\Update-Report.ps1`.
 
 **If your copy is for the Fifth-Year Interim Report**, the updater stops, because version 2 no longer builds that report. Keep that copy for it, and download a new copy for reaffirmation.
 
@@ -191,7 +191,7 @@ Once a day, `convert_and_render.bat` asks GitHub whether there is a newer versio
 
 1. Change the number in `VERSION`.
 2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
-3. Run `pwsh .\tests\Test-Updater.ps1` and, with `powershell -STA -ExecutionPolicy Bypass -File`, `.\tests\Test-Computer.ps1` and `.\tests\Test-Installer.ps1 -Build`.
+3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, and `tests\Test-Installer.ps1 -Build`.
 4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
 
 ## Configure Quarto
@@ -438,7 +438,7 @@ The report's accessibility starts in Word:
 To check the website against WCAG 2.1 AA:
 
 ```
-pwsh .\Test-Accessibility.ps1
+Test-Accessibility.bat
 ```
 
 It renders the site into `_a11y` with Quarto's axe-core checks turned on, opens each page in headless Chrome, and writes the problems it finds to `accessibility-report.txt`. The published `_site` is not changed.

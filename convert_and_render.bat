@@ -1,6 +1,8 @@
 @ECHO OFF
 
 SETLOCAL
+:: Clearing PSModulePath keeps Windows' PowerShell from loading PowerShell 7's modules.
+SET "PSModulePath="
 
 SET "DST_PATH=."
 
@@ -14,14 +16,6 @@ SET "OTH_FLDR=other"
 
 SET "SITE_FLDR=_site"
 SET "BOOK_FLDR=_book"
-
-:: Check for the existence of pwsh.exe
-where pwsh.exe >nul 2>&1
-IF %errorlevel% neq 0 (
-    ECHO pwsh.exe not found. Please ensure PowerShell 7 is installed and available in the PATH.
-    ECHO Go to https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows to download.
-    EXIT /b 1
-)
 
 :: Check for the existence of quarto.exe
 where quarto.exe >nul 2>&1
@@ -84,7 +78,7 @@ ECHO Render markdown to website.
 IF "%TRACE%"=="trace" (
     ECHO Trace output to trace_website.log.
     CMD /C .\render_log.bat website
-    pwsh .\extract_errors.ps1
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\extract_errors.ps1
 ) ELSE (
     CMD /C .\render.bat website
 )
@@ -126,7 +120,7 @@ ROBOCOPY "%DST_PATH%\%BOOK_FLDR%" "%DST_PATH%\%AccredShareLocalDir%" /S /MOVE /N
 ROBOCOPY "%DST_PATH%\%AccredShareCopyLocalDir%" "%DST_PATH%\%AccredShareLocalDir%" /S /NFL /NDL /NJH /NJS /NP /NS /NC
 
 :: Once a day, say so if there is a newer version of this project (update_check_days in report.json).
-pwsh -NoProfile -File "%~dp0Update-Report.ps1" -Check
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Update-Report.ps1" -Check
 
 ECHO.
 ECHO Create zip file "%DST_PATH%\%AccredShareLocalDir%".

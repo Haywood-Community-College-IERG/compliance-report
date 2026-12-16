@@ -1,4 +1,4 @@
-#Requires -Version 7
+#Requires -Version 5.1
 # The command-line update. Update-Report.ps1 runs this from the NEW version, so each version
 # brings its own update steps. The work is in ReportUpdate.psm1; this only shows it and asks.
 param (

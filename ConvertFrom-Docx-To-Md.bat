@@ -6,14 +6,8 @@
 ::     ConvertFrom-Docx-To-Md.bat -debug
 
 SETLOCAL
-
-:: Check for the existence of pwsh.exe
-where pwsh.exe >nul 2>&1
-IF %errorlevel% neq 0 (
-    ECHO pwsh.exe not found. Please ensure PowerShell 7 is installed and available in the PATH.
-    ECHO Go to https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows to download.
-    EXIT /b 1
-)
+:: Clearing PSModulePath keeps Windows' PowerShell from loading PowerShell 7's modules.
+SET "PSModulePath="
 
 :: Check for the existence of quarto.exe (its bundled pandoc is used for conversion)
 where quarto.exe >nul 2>&1
@@ -30,6 +24,6 @@ IF NOT EXIST "%~dp0report.json" (
 
 ECHO Converting DOCX files to MD files...
 
-pwsh -NoProfile -File "%~dp0ConvertFrom-Docx-To-Md.ps1" -config "%~dp0report.json" %*
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0ConvertFrom-Docx-To-Md.ps1" -config "%~dp0report.json" %*
 
 ENDLOCAL

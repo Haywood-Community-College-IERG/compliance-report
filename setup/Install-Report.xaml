@@ -44,7 +44,7 @@
 
         <ScrollViewer x:Name="PageComputer" VerticalScrollBarVisibility="Auto" Focusable="False">
           <StackPanel>
-            <TextBlock Style="{StaticResource Text}" Text="The project uses these programs. PowerShell 7 and Quarto are required. The others are optional, and you can add them later."/>
+            <TextBlock Style="{StaticResource Text}" Text="The project uses these programs. Quarto is required. The others are optional, and you can add them later."/>
             <StackPanel x:Name="Tools"/>
             <Button x:Name="CheckAgain" Content="_Check again" HorizontalAlignment="Left" Margin="0,4,0,0"/>
           </StackPanel>

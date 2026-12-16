@@ -4,8 +4,7 @@
 # Setup-Report.ps1 sets up the report, and convert_and_render.bat builds it, so the window and
 # the command line always do the same thing. The layout is in Install-Report.xaml.
 #
-# This runs in the PowerShell that comes with Windows (5.1), because PowerShell 7 may be
-# missing. Use only plain ASCII characters here.
+# This runs in the PowerShell that comes with Windows (5.1). Use only plain ASCII characters here.
 param (
     # Make the window but do not show it. The tests use this.
     [switch]$NoShow
@@ -381,7 +380,7 @@ function Show-Summary {
 }
 
 function Get-SetupArguments {
-    $list = @("-NoProfile", "-NonInteractive", "-File", (Join-Path $project "Setup-Report.ps1"), "-Report", (Get-Report), "-SourcePath", (Get-SourcePath))
+    $list = @("-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $project "Setup-Report.ps1"), "-Report", (Get-Report), "-SourcePath", (Get-SourcePath))
     if ((Get-Report) -ne "quality-assurance") { $list += "-Standards", ((Get-Standards) -join ",") }
     foreach ($name in $boxes.Keys) {
         $value = Get-BoxText $name
@@ -399,7 +398,7 @@ function Start-Setup {
     $ui.TestBuild.Visibility = "Collapsed"
     $ui.Progress.Visibility = "Visible"
     Send-Announcement $ui.Status
-    Start-Work "pwsh.exe" (Get-SetupArguments) {
+    Start-Work $windows_powershell (Get-SetupArguments) {
         param ($code, $text)
         if ($code -ne 0) { Stop-Setup $false "Setup did not finish. The message below says why. Choose Back to change your answers."; return }
         if (!$ui.TestBuild.IsChecked) { Stop-Setup $true "Your report is set up."; return }

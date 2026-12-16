@@ -9,10 +9,11 @@
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+Import-Module (Join-Path $PSScriptRoot "../setup/Common.psm1") -Force
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 $repo = "Haywood-Community-College-IERG/compliance-report"
-$latin1 = [Text.Encoding]::Latin1   # one character per byte, so any text survives unchanged
+$latin1 = [Text.Encoding]::GetEncoding(28591)   # Latin-1: # one character per byte, so any text survives unchanged
 $utf8 = [Text.UTF8Encoding]::new($false)
 
 ### Files
@@ -49,7 +50,8 @@ function Test-Text {
 
 function Get-Hash {
     param ([byte[]]$bytes)
-    return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes))
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "") } finally { $sha.Dispose() }
 }
 
 function Get-Signature {
@@ -87,7 +89,7 @@ function Get-Signature {
 function Get-TreeFiles {
     param ([string]$root)
     if (!$root) { return @() }
-    return @(Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace("\", "/") } |
+    return @(Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object { (Get-RelativePath $root $_.FullName).Replace("\", "/") } |
         Where-Object { $_ -notmatch "^(\.git|\.quarto|_updates)/|^report(\..+)?\.json$" })
 }
 
@@ -95,6 +97,7 @@ function Merge-TextFile {
     # Combine the college's changes with the new version. Returns the action and the file to use.
     param ([string]$path, [string]$mine, [string]$base, [string]$new, [string]$work)
     $conflict = @{ path = $path; action = "conflict"; source = $new }
+    $ErrorActionPreference = "Continue"   # a warning from git must not stop the update
     if (!$base -or !(Get-Command git -ErrorAction SilentlyContinue)) { return $conflict }
     $dir = Join-Path $work "merge-$([guid]::NewGuid())"
     New-Item -ItemType Directory -Path $dir | Out-Null
@@ -170,18 +173,13 @@ function Get-StartingVersion {
 function Get-VersionFolder {
     param ([string]$archive, [string]$work)
     $zip = Join-Path $work "base.zip"
-    try { Invoke-WebRequest "https://github.com/$repo/archive/$archive.zip" -OutFile $zip }
+    try { Invoke-WebRequest -UseBasicParsing "https://github.com/$repo/archive/$archive.zip" -OutFile $zip }
     catch { throw "Could not download the version this copy started from, which is needed to tell your changes apart from the project's. Nothing was changed. ($($_.Exception.Message))" }
     Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $work "base")
     return (Get-ChildItem (Join-Path $work "base") -Directory | Select-Object -First 1).FullName
 }
 
 ### Settings (report.json). A setting is named by its path, such as "titles.report".
-
-function Read-Json {
-    param ([string]$path)
-    return Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
-}
 
 function Get-SettingNames {
     param ($settings)
@@ -208,7 +206,7 @@ function Get-ValueText {
     param ($settings, [string]$name)
     $found = Find-Setting $settings $name
     if (!$found) { return $null }
-    return ConvertTo-Json -InputObject $found.table[$found.key] -Depth 10 -Compress
+    return Format-Json $found.table[$found.key] -Compress
 }
 
 function Copy-Setting {
@@ -324,7 +322,7 @@ function Get-SettingsPlan {
 
     $result.settings = $said
     $result.notices = $notices
-    if ($said.Count) { $result.json = ConvertTo-Json -InputObject $settings -Depth 10 }
+    if ($said.Count) { $result.json = Format-Json $settings }
     return $result
 }
 
@@ -391,7 +389,7 @@ function Invoke-UpdatePlan {
     foreach ($item in $Plan.files | Where-Object { $_.action -eq "keep" }) {
         Write-ProjectFile $item.source (Join-Path "$backup/new version" $item.path) $crlf
     }
-    $save = { $record | ConvertTo-Json -Depth 5 | Set-Content "$backup/update.json" -Encoding utf8NoBOM }
+    $save = { Write-Text "$backup/update.json" (Format-Json $record) }
     & $save
 
     try {
@@ -437,7 +435,7 @@ function Undo-Update {
         elseif ($hash) { Remove-ProjectFile $file }
     }
     $record["undone"] = $true
-    $record | ConvertTo-Json -Depth 5 | Set-Content $last.FullName -Encoding utf8NoBOM
+    Write-Text $last.FullName (Format-Json $record)
     if (!$Quiet) {
         Write-Host "Put back the files from before the update to version $($record['to'])."
         if ($edited) {

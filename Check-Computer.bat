@@ -3,7 +3,7 @@
 ::     Check-Computer.bat -NoInstall    only check
 
 SETLOCAL
-:: This uses the PowerShell that comes with Windows, because PowerShell 7 may be missing.
+:: This uses the PowerShell that comes with Windows, as all of the project's scripts do.
 :: Windows blocks scripts there by default; Bypass allows this one, this time only.
 :: Clearing PSModulePath keeps it from loading PowerShell 7's modules.
 SET "PSModulePath="

@@ -2,15 +2,12 @@
 #   Get-ComputerCheck      look for each program (changes nothing)
 #   Install-ComputerTool   install one of them
 #
-# This has to run in the PowerShell that comes with Windows (5.1), because PowerShell 7 may be
-# what is missing. Use only plain ASCII characters here: 5.1 misreads others.
+# This runs in the PowerShell that comes with Windows (5.1). Use only plain ASCII characters
+# here: 5.1 misreads others.
 
 $ErrorActionPreference = "Stop"
 
 $tools = @(
-    @{ name = "PowerShell 7"; required = $true; command = "pwsh"; ask = 'pwsh -NoProfile -Command "$PSVersionTable.PSVersion.ToString()"'; minimum = "7.0"
-       why = "Runs the project's scripts."; package = "Microsoft.PowerShell"
-       url = "https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows" }
     @{ name = "Quarto"; required = $true; command = "quarto"; ask = "quarto --version"; minimum = "1.10"
        why = "Converts the Word documents and builds the website and PDF."; package = "Posit.Quarto"
        url = "https://quarto.org/docs/get-started/" }
