@@ -88,6 +88,14 @@ try {
     Check "it says to close it, right away" ($ui.Message.Text -like "*not finished. Close Focused-Report.pdf*" -and ((Get-Date) - $start).TotalSeconds -lt 15)
     Save-Picture "Build 4 PDF open"
 
+    Write-Host "Evidence with # and % in its name"
+    Copy-Item -LiteralPath $pdf "$source\Standard 02.1\_Artifacts\100% Review #3.pdf"
+    Edit-Narrative '<w:p><w:r><w:rPr><w:rStyle w:val="LinktoArtifact"/></w:rPr><w:t>100% Review #3</w:t></w:r></w:p>'
+    Press "Build"
+    $page = [IO.File]::ReadAllText("$finished\_site\principles\Standard-02.1.html")
+    Check "its link opens the copy in the website" ((Get-Listed).Count -eq 0 -and $page.Contains('href="../documents/Standard-02.1/100_pct-Review-_num3.pdf"') -and (Test-Path "$finished\_site\documents\Standard-02.1\100_pct-Review-_num3.pdf"))
+    Check "readers see its real name" ($page.Contains("100% Review #3"))
+
     Write-Host "Mistakes in a narrative"
     $link = '<w:p><w:r><w:rPr><w:rStyle w:val="{0}"/></w:rPr><w:t>{1}</w:t></w:r></w:p>'
     Edit-Narrative (($link -f "LinktoArtifact", "Missing Policy") + ($link -f "LinktoStandard", "Standard 99") + '<w:p><w:pPr><w:pStyle w:val="Heading5"/></w:pPr><w:r><w:t>Too deep</w:t></w:r></w:p>')

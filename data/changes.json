@@ -9,6 +9,7 @@
         "Setup-Report can fill in the address, website, contact, report date, and logos, and can change them later. The PDF and the website each have their own logo, because one is on white and the other is on a dark color.",
         "Build-Report.bat builds the report in a window that shows how far along it is and lists what to fix, such as missing evidence and pictures without alt text.",
         "A build stops, and says why, when the Word documents cannot be converted or the finished PDF is open in another program.",
+        "Links to evidence files with # or % in their names now work.",
         "PowerShell 7 is no longer needed. Everything runs in the PowerShell that comes with Windows.",
         "The PDF now builds when the college's name has quotation marks in it, and the logo's description is read correctly for names such as St. Mary's."
       ],

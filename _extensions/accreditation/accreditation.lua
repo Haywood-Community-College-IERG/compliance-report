@@ -303,13 +303,21 @@ local function make_link(text, target, new_tab)
     return pandoc.Link(content, target, "", attr)
 end
 
+-- The name an evidence file has in the project. "#" and "%" mean something else in a web
+-- address, and Quarto leaves files with "#" out of the website, so the copies have "_num" and
+-- "_pct" instead. Get-EvidenceName in ConvertFrom-Docx-To-Md.ps1 names the copies; keep the two
+-- the same. Readers still see the original name.
+local function evidence_name(name)
+    return (name:gsub("%%25", "%%"):gsub("%%23", "#"):gsub("%%", "_pct"):gsub("#", "_num"))
+end
+
 -- Path from the current output to the evidence folder for this standard.
 local function evidence_href(sub_dir, file, page)
     local rel = opt.sources_path
     if sub_dir ~= "" then
         rel = rel .. "/" .. sub_dir
     end
-    rel = rel .. "/" .. file
+    rel = rel .. "/" .. evidence_name(file)
     if fmt == "html" then
         rel = to_root .. "/" .. rel
     elseif fmt == "typst" or fmt == "latex" then
@@ -431,7 +439,7 @@ local function link_to_artifact(el, kind)
     local listing = dir_files(check_dir)
     if not listing.ok then
         warn("evidence folder not found (" .. where() .. " - " .. check_dir .. ")")
-    elseif not listing.files[file] then
+    elseif not listing.files[evidence_name(file)] then
         warn("Evidence file not found (" .. where() .. " - " .. file .. ")")
     end
 
@@ -627,6 +635,7 @@ local function Link(el)
     -- Drop any query string.
     target = target:gsub("[?&].*$", "")
     local name = target:match("([^/]+)$") or target
+    target = evidence_name(target)
 
     local href
     if fmt == "html" then

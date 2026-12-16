@@ -65,10 +65,12 @@ try {
     $evidence = "$source\Standard 02.1\_Artifacts"
     [IO.File]::WriteAllText((Get-LongPath "$evidence\$long.pdf"), "x")
     [IO.File]::WriteAllText("$evidence\Dean$($curly)s Pol$($e)cy.pdf", "x")
+    [IO.File]::WriteAllText("$evidence\100% Review #3.pdf", "x")
     Check "conversion succeeds" ((Run "ConvertFrom-Docx-To-Md.ps1" @("-config", "$copy\report.json")) -eq 0)
     $copied = @([IO.Directory]::GetFiles((Get-LongPath "$copy\documents\Standard-02.1")) | ForEach-Object { $_.Substring($_.LastIndexOf("\") + 1) })
     Check "evidence with a long path is copied" ("$evidence\$long.pdf".Length -gt 260 -and $copied -contains "$($long.Replace(' ', '-')).pdf")
     Check "a curly apostrophe becomes a straight one" ($copied -contains "Dean's-Pol$($e)cy.pdf")
+    Check "evidence with # and % gets a name that works in a link" ($copied -contains "100_pct-Review-_num3.pdf")
     $report = Read-Text "$copy\report.qmd"
     Check "a single contact is on the title page" ($report.Contains('- name: "Pat"'))
     Check "accents are right in the report" ($report.Contains($name))

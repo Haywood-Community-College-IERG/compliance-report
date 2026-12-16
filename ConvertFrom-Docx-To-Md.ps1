@@ -178,6 +178,14 @@ function Get-DestName {
     return $name.Replace($curly_apostrophe, "'")
 }
 
+# The name of an evidence file's copy. "#" and "%" mean something else in a web address, and
+# Quarto leaves files with "#" out of the website. evidence_name in
+# _extensions/accreditation/accreditation.lua writes the links; keep the two the same.
+function Get-EvidenceName {
+    param ([string]$name)
+    return (Get-DestName $name).Replace("%25", "%").Replace("%23", "#").Replace("%", "_pct").Replace("#", "_num")
+}
+
 # Pad the first part of a standard number to two digits: "5.4" -> "05.4", "3.1" -> "03.1",
 # "22" -> "22", "6.2.b" -> "06.2.b". Attestation letters ("A") are left as they are.
 function Format-StdNumber {
@@ -434,7 +442,7 @@ function Get-Artifacts {
     foreach ($file in [IO.Directory]::GetFiles((Get-LongPath $src_fldr_str))) {
         # Skip hidden files, such as the ones Word makes while a document is open.
         if ([IO.File]::GetAttributes($file) -band [IO.FileAttributes]::Hidden) { continue }
-        $dst_file = "$dst_fldr_str/$(Get-DestName $file.Substring($file.LastIndexOf("\") + 1))"
+        $dst_file = "$dst_fldr_str/$(Get-EvidenceName $file.Substring($file.LastIndexOf("\") + 1))"
         dbg -group "GetArtifacts" -msg "copy $file to $dst_file"
         [IO.File]::Copy($file, (Get-LongPath $dst_file), $true)
     }
