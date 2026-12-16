@@ -232,6 +232,16 @@ It does not change your Word documents or evidence. Run `Setup-Report.bat -Creat
 
 **If your copy is for the Fifth-Year Interim Report**, the updater stops, because version 2 no longer builds that report. Keep that copy for it, and download a new copy for reaffirmation.
 
+### Coming from version 1
+
+Version 1 has no `VERSION` file in the project folder. What to do depends on the report:
+
+- **Still finishing a Fifth-Year Interim Report?** Keep version 1 until you submit it. Version 2 does not build that report, and the updater will not change your copy.
+- **Starting reaffirmation?** Download the [newest version](https://github.com/Haywood-Community-College-IERG/compliance-report/releases/latest) into a new folder, not on top of the old one. Double-click `Start-Here.bat` and choose **Set up**. Then set your colors and logos under **Change settings**, **Branding**.
+- **Already started reaffirmation in version 1.1?** (That copy has `Setup-Report.bat`.) Save [Update-Report.ps1](https://github.com/Haywood-Community-College-IERG/compliance-report/blob/main/Update-Report.ps1) in the project folder, open a terminal there, and run `powershell -ExecutionPolicy Bypass -File .\Update-Report.ps1 -Preview`. If it looks right, run it again without `-Preview`.
+
+You can reuse evidence PDFs, logos, and documents such as the overview. The standards have new numbers and wording, so match each narrative to its new standard by hand. Copy the text into the new starter documents instead of renaming the old files.
+
 ### Check for new versions when you build
 
 Once a day, `convert_and_render.bat` asks GitHub whether there is a newer version and tells you if there is. It does not update anything, and it does not stop the build if you are offline. To change how often it checks, set `update_check_days` in `report.json`: `1` is daily, `7` is weekly, and `0` is never.
