@@ -1,0 +1,80 @@
+{
+  "_comment": "What changed in each version. Update-Report reads this to explain an update and to bring report.json up to date. For each release, list every setting that was renamed, removed, or given a new default. Describe every setting under settings; one that is missing there is reported as not used.",
+  "releases": [
+    {
+      "version": "2.1.0",
+      "date": "2026-12-16",
+      "notes": [
+        "Update-Report.bat updates a copy of this project and its report.json, with a preview, a backup, and an undo."
+      ],
+      "settings": []
+    },
+    {
+      "version": "2.0.0",
+      "date": "2026-12-16",
+      "notes": [
+        "Builds the three reports the institution writes for reaffirmation: the Quality Assurance Report, the Focused Report, and the Response Report.",
+        "Uses the approved Principles of Accreditation: 24 standards and seven Accreditation Attestations.",
+        "No longer builds the Fifth-Year Interim Report or the Compliance Certification.",
+        "The Requirements page and folder are now called Principles.",
+        "Narratives show each standard's framing statement and use Met and Not Met for the Judgment."
+      ],
+      "settings": [
+        { "setting": "titles.requirements_heading", "renamed_to": "titles.principles_heading" },
+        { "setting": "principles_file", "old_defaults": ["principles/reaffirmation.json"] },
+        { "setting": "judgment", "old_defaults": ["☐ Compliance ☐ Partial Compliance ☐ Non-Compliance"] },
+        { "setting": "source.core_requirement_suffix", "removed": "the Principles no longer have core requirements." },
+        { "setting": "source.qep_path", "removed": "there is no separate QEP Impact Report." },
+        { "setting": "qep_documents", "removed": "there is no separate QEP Impact Report." }
+      ]
+    }
+  ],
+  "renamed_reports": {
+    "reaffirmation": { "report": "quality-assurance", "response": "focused" }
+  },
+  "retired_report": "This copy is for the Fifth-Year Interim Report, which version 2 no longer builds. Keep this copy as it is for that report, and download a new copy of the project for reaffirmation.",
+  "before_version_file": [
+    { "version": "2.0.0", "has": "data/principles.json", "archive": "refs/tags/v2.0.0" },
+    { "version": "1.1", "has": "Setup-Report.ps1", "archive": "29433039eee4a2e8e259c26a911195d714fb9633" },
+    { "version": "1.0", "has": "ConvertFrom-Docx-To-Md.ps1", "archive": "8b58e13698b6fa4982b0465e9cf1aab8134f6933" }
+  ],
+  "settings": {
+    "report": "The report: quality-assurance, focused, or response.",
+    "step": "The report's step number in reaffirmation.",
+    "response": "Whether the report answers a committee's report.",
+    "description": "What the report is.",
+    "principles_file": "The file that lists the standards and attestations.",
+    "standards": "The standards and attestations to include. Empty means all of them.",
+    "review_team": "The committee named in the Review Team Comments instructions.",
+    "titles.report": "The report's title.",
+    "titles.website": "The website's title.",
+    "titles.pdf_file": "The PDF's file name.",
+    "titles.principles_heading": "The heading of the Principles page.",
+    "institution.name": "The institution's name.",
+    "institution.address": "The street address.",
+    "institution.city_state_zip": "The city, state, and ZIP code.",
+    "institution.website": "The institution's website.",
+    "institution.logo": "The logo on the PDF's title page.",
+    "institution.contacts": "The contacts on the PDF's title page.",
+    "report_date": "The date on the PDF's title page.",
+    "judgment": "The choices on the Judgment line of a new narrative.",
+    "framing": "Use true to show each standard's framing statement in the report, or false to leave it out.",
+    "source.path": "The folder with the Word documents and evidence.",
+    "source.others_path": "The folder with the other Word documents.",
+    "source.others_copy_path": "The folder with the launch page files.",
+    "source.images_copy_path": "The folder with the logo images.",
+    "source.standard_prefix": "The text before the number in a narrative's file name.",
+    "source.standard_suffix": "The text after the number in a narrative's file name.",
+    "source.leading_zeros": "Whether narrative file names use numbers such as 02.1.",
+    "source.evidence_folder": "The name of the evidence folders.",
+    "source.evidence_location": "How the evidence folders are organized.",
+    "source.files": "Whether the narratives are all in one folder.",
+    "output.standard_prefix": "The text before the number in a page's file name.",
+    "output.standard_suffix": "The text after the number in a page's file name.",
+    "output.leading_zeros": "Whether page file names use numbers such as 02.1.",
+    "output.replace_spaces": "Whether spaces in file names become dashes.",
+    "documents": "The other Word documents to include.",
+    "copy_files": "The PDFs to include.",
+    "parts": "The sections of the PDF, in order."
+  }
+}

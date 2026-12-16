@@ -1,0 +1,119 @@
+#Requires -Version 7
+<#
+.SYNOPSIS
+Test Update-Report on copies of the older versions.
+
+.DESCRIPTION
+Run this from a git clone, with an internet connection. It makes copies of older versions in
+a temporary folder, updates them to the version in this working folder, and checks the result.
+#>
+$ErrorActionPreference = "Stop"
+$repo = Split-Path $PSScriptRoot
+$root = Join-Path ([IO.Path]::GetTempPath()) "updater-test-$([guid]::NewGuid())"
+New-Item -ItemType Directory $root | Out-Null
+$script:failed = 0
+$changes = Get-Content "$repo/data/changes.json" -Raw | ConvertFrom-Json
+$v1_1 = ($changes.before_version_file | Where-Object version -eq "1.1").archive
+$v1_0 = ($changes.before_version_file | Where-Object version -eq "1.0").archive
+
+function Check { param ([string]$what, [bool]$ok)
+    Write-Host "  $($ok ? 'pass' : 'FAIL')  $what" -ForegroundColor ($ok ? "Green" : "Red")
+    if (!$ok) { $script:failed++ }
+}
+function New-Copy { param ([string]$name, [string]$version)
+    # What someone gets from GitHub's Download Zip, plus the one file an older copy needs.
+    $dir = Join-Path $root $name
+    git -C $repo archive --format=zip -o "$root/$name.zip" $version
+    Expand-Archive "$root/$name.zip" $dir
+    Copy-Item "$repo/Update-Report.ps1" $dir
+    return $dir
+}
+function Update { param ([string]$dir, [string[]]$options)
+    $script:output = (pwsh -NoProfile -NonInteractive -File "$dir/Update-Report.ps1" @options 2>&1 | Out-String)
+    return $LASTEXITCODE
+}
+function Get-State { param ([string]$dir)
+    Get-ChildItem $dir -Recurse -File -Force | Where-Object FullName -NotLike "*_updates*" | ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash)" }
+}
+function Edit { param ([string]$path, [string]$old, [string]$new)
+    $text = [IO.File]::ReadAllText($path)
+    if (!$text.Contains($old)) { throw "Test setup: '$old' is not in $path" }
+    [IO.File]::WriteAllText($path, $text.Replace($old, $new))
+}
+
+try {
+    # The new version: the tracked and new files in this working folder.
+    $new = Join-Path $root "new"
+    git -C $repo -c core.quotepath=off ls-files --cached --others --exclude-standard | Where-Object { Test-Path "$repo/$_" } | ForEach-Object {
+        New-Item -ItemType Directory -Force (Split-Path "$new/$_") | Out-Null
+        Copy-Item -LiteralPath "$repo/$_" "$new/$_"
+    }
+    $version = (Get-Content "$new/VERSION" -Raw).Trim()
+
+    Write-Host "2.0.0, customized"
+    $dir = New-Copy "customized" "v2.0.0"
+    pwsh -NoProfile -NonInteractive -File "$dir/Setup-Report.ps1" -Report quality-assurance -SourcePath "$root/source" -Institution "Test College" -NoFolders | Out-Null
+    Edit "$dir/custom.scss" '$custom1: #7030A0' '$custom1: #004B33'
+    Add-Content "$dir/README.md" "Our own note"
+    $before = Get-State $dir
+    Check "preview succeeds" ((Update $dir @("-From", $new, "-Preview")) -eq 0)
+    Check "preview changes nothing" (!(Compare-Object $before (Get-State $dir)))
+    Check "update succeeds" ((Update $dir @("-From", $new, "-Yes")) -eq 0)
+    Check "version is $version" ((Get-Content "$dir/VERSION" -Raw).Trim() -eq $version)
+    Check "college's color is kept" ((Get-Content "$dir/custom.scss" -Raw).Contains("#004B33"))
+    Check "college's README note is kept" ((Get-Content "$dir/README.md" -Raw).Contains("Our own note"))
+    Check "README has the new text" ((Get-Content "$dir/README.md" -Raw).Contains("Update-Report"))
+    Check "batch files have Windows line endings" ([IO.File]::ReadAllText("$dir/Update-Report.bat").Contains("`r`n"))
+    Check "a second update has nothing to do" ((Update $dir @("-From", $new, "-Yes")) -eq 0 -and $output.Contains("Nothing needs to change"))
+    Check "undo succeeds" ((Update $dir @("-Undo")) -eq 0)
+    Check "undo puts everything back" (!(Compare-Object $before (Get-State $dir)))
+
+    Write-Host "1.1, Compliance Certification"
+    $dir = New-Copy "certification" $v1_1
+    $settings = Get-Content "$dir/reports/reaffirmation.json" -Raw | ConvertFrom-Json -AsHashtable
+    $settings.Remove("templates")
+    $settings["response"] = $false
+    $settings["standards"] = @("5.4", "11")
+    $settings["titles"]["website"] = "Our Own Title"
+    $settings["institution"] = @{ name = "Test College"; contacts = @(@{ name = "A"; title = "B"; phone = "C" }) }
+    $settings["source"] = @{ path = "C:\our folder"; qep_path = "x"; core_requirement_suffix = "" }
+    $settings["my_setting"] = 1
+    $settings | ConvertTo-Json -Depth 10 | Set-Content "$dir/report.json"
+    Edit "$dir/_quarto-website.yml" "images/Mountain.png" "images/Ours.png"
+    Edit "$dir/ConvertFrom-Docx-To-Md.ps1" "#Requires -Version 7" "#Requires -Version 7`n# Our edit"
+    Check "update succeeds" ((Update $dir @("-From", $new, "-Yes")) -eq 0)
+    $now = Get-Content "$dir/report.json" -Raw | ConvertFrom-Json
+    $preset = Get-Content "$new/reports/quality-assurance.json" -Raw | ConvertFrom-Json
+    Check "report is quality-assurance, step 1" ($now.report -eq "quality-assurance" -and $now.step -eq 1)
+    Check "heading is renamed and has the new default" ($now.titles.principles_heading -eq $preset.titles.principles_heading -and !$now.titles.requirements_heading)
+    Check "unchanged defaults are updated" ($now.titles.report -eq $preset.titles.report -and $now.judgment -eq $preset.judgment -and $now.parts.Count -eq $preset.parts.Count)
+    Check "college's title, folder, and contacts are kept" ($now.titles.website -eq "Our Own Title" -and $now.source.path -eq "C:\our folder" -and @($now.institution.contacts)[0].name -eq "A")
+    Check "framing is added" ($now.framing -eq $true)
+    Check "retired settings are removed" ("qep_path" -notin $now.source.PSObject.Properties.Name -and "qep_documents" -notin $now.PSObject.Properties.Name)
+    Check "unknown standard and setting are reported" ($output.Contains("standards lists 5.4,") -and $output.Contains("my_setting is not a setting"))
+    Check "college's icon is kept beside the new folder name" ((Get-Content "$dir/_quarto-website.yml" -Raw) -match "(?s)principles/\*\.qmd.*images/Ours\.png")
+    Check "old standards file is removed" (!(Test-Path "$dir/principles/reaffirmation.json") -and (Test-Path "$dir/data/principles.json"))
+
+    Write-Host "Fifth-Year copies are refused"
+    $dir = New-Copy "fifth-year" $v1_1
+    Set-Content "$dir/report.json" '{ "report": "fifth-year", "response": false, "titles": {} }'
+    $before = Get-State $dir
+    Check "1.1 is refused and unchanged" ((Update $dir @("-From", $new, "-Yes")) -eq 2 -and !(Compare-Object $before (Get-State $dir)))
+    $dir = New-Copy "original" $v1_0
+    $before = Get-State $dir
+    Check "1.0 is refused and unchanged" ((Update $dir @("-From", $new, "-Yes")) -eq 2 -and !(Compare-Object $before (Get-State $dir)))
+
+    Write-Host "A file that cannot be replaced"
+    $dir = New-Copy "locked" "v2.0.0"
+    $before = Get-State $dir
+    $lock = [IO.File]::Open("$dir/VERSION", "Open", "Read", "Read")
+    $code = Update $dir @("-From", $new, "-Yes")
+    $lock.Dispose()
+    Check "update fails and everything is put back" ($code -ne 0 -and $output.Contains("every file was put back") -and !(Compare-Object $before (Get-State $dir)))
+} finally {
+    Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+Write-Host ""
+if ($failed) { Write-Host "$failed failed" -ForegroundColor Red; exit 1 }
+Write-Host "All passed" -ForegroundColor Green

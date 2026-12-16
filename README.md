@@ -126,6 +126,39 @@ It writes **`report.json`**, the one settings file the other scripts read. Open 
 
 The defaults for each report are in `reports/quality-assurance.json`, `reports/focused.json`, and `reports/response.json`. The Quality Assurance Report's parts (signatures, substantive changes, standards, attestations, Institutional Summary Form) carry over from the old Compliance Certification, without part numbers. Update them there when The Commission publishes the template for the new reports. `report.json` is not committed (it is in `.gitignore`), so each clone keeps its own.
 
+## Update to a new version
+
+To bring your copy of the project up to date, run:
+
+```
+Update-Report.bat
+```
+
+It finds the newest version on GitHub and shows what is new, which files would change, and which settings in `report.json` would be renamed, added, removed, or given a new default. Nothing changes until you answer `y`.
+
+- **Your settings are kept.** Only settings you left at the old default change. Anything it cannot decide, such as a standard that no longer exists, is listed for you to check.
+- **Your edits are kept.** If you changed a file that the new version also changed, such as `_quarto-website.yml`, the two are combined. Where the same lines changed, the new version is used and the file is listed so you can redo your change. (Combining files needs [git](https://git-scm.com/). Without it, the new version is used.) Word files and images you changed are left alone.
+- **Everything is backed up** in `_updates`, in a folder named with the date and time.
+
+| Command | What it does |
+|---|---|
+| `Update-Report.bat -Preview` | Shows what would change, and stops. |
+| `Update-Report.bat -Undo` | Puts back the files the last update changed. |
+| `Update-Report.bat -Yes` | Updates without asking. |
+
+It does not change your Word documents or evidence. Run `Setup-Report.bat -CreateFolders` afterward to bring the starter narratives up to date.
+
+**If your copy does not have `Update-Report.bat`**, download `Update-Report.ps1` from GitHub into the project folder and run `pwsh .\Update-Report.ps1`.
+
+**If your copy is for the Fifth-Year Interim Report**, the updater stops, because version 2 no longer builds that report. Keep that copy for it, and download a new copy for reaffirmation.
+
+### Release a new version
+
+1. Change the number in `VERSION`.
+2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
+3. Run `pwsh .\tests\Test-Updater.ps1`.
+4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
+
 ## Configure Quarto
 
 ### YAML Changes

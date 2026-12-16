@@ -122,3 +122,6 @@ Summary.pdf
 /report.json
 /report.*.json
 /_report-website.yml
+
+# Backups made by Update-Report.ps1
+/_updates
