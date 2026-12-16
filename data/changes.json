@@ -5,6 +5,7 @@
       "version": "2.5.0",
       "date": "2026-12-16",
       "notes": [
+        "Start-Here.bat opens one window with buttons to set up, change settings, build, and update.",
         "Edit-Settings.bat changes the settings in report.json in a window that explains each one. It can also add contacts, and add, remove, and reorder the sections of the report."
       ],
       "settings": []

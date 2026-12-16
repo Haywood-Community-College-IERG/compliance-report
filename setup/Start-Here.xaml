@@ -1,0 +1,41 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Accreditation report" Width="720" Height="560" MinWidth="560" MinHeight="440"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+  <DockPanel>
+    <Border x:Name="Header" DockPanel.Dock="Top" Background="#5B2C83" Padding="24,14">
+      <TextBlock x:Name="HeaderText" Text="Accreditation report" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
+    </Border>
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="0,1,0,0" Padding="24,12">
+      <DockPanel>
+        <Button x:Name="Close" DockPanel.Dock="Right" Content="Close" IsCancel="True" Padding="16,6" MinWidth="90"/>
+        <Button x:Name="Guide" DockPanel.Dock="Left" Content="Read the _guide" Padding="16,6" AutomationProperties.HelpText="Opens the project's guide in your web browser"/>
+        <TextBlock x:Name="Version" VerticalAlignment="Center" Margin="16,0"/>
+      </DockPanel>
+    </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel Margin="24,18,24,6">
+        <TextBlock x:Name="Status" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Note" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        <TextBlock x:Name="Message" Foreground="#A80000" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+        <Separator Margin="0,16,0,18"/>
+        <DockPanel Margin="0,0,0,18">
+          <Button x:Name="Setup" DockPanel.Dock="Left" Content="_Set up" Width="190" Padding="12,12" VerticalAlignment="Top"/>
+          <TextBlock x:Name="SetupText" TextWrapping="Wrap" Margin="18,0,0,0" VerticalAlignment="Center"/>
+        </DockPanel>
+        <DockPanel Margin="0,0,0,18">
+          <Button x:Name="Settings" DockPanel.Dock="Left" Content="Change se_ttings" Width="190" Padding="12,12" VerticalAlignment="Top"/>
+          <TextBlock x:Name="SettingsText" TextWrapping="Wrap" Margin="18,0,0,0" VerticalAlignment="Center"/>
+        </DockPanel>
+        <DockPanel Margin="0,0,0,18">
+          <Button x:Name="Build" DockPanel.Dock="Left" Content="_Build the report" Width="190" Padding="12,12" VerticalAlignment="Top"/>
+          <TextBlock x:Name="BuildText" TextWrapping="Wrap" Margin="18,0,0,0" VerticalAlignment="Center"/>
+        </DockPanel>
+        <DockPanel Margin="0,0,0,18">
+          <Button x:Name="Update" DockPanel.Dock="Left" Content="_Update this project" Width="190" Padding="12,12" VerticalAlignment="Top"/>
+          <TextBlock x:Name="UpdateText" TextWrapping="Wrap" Margin="18,0,0,0" VerticalAlignment="Center"/>
+        </DockPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

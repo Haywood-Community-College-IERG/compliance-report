@@ -16,6 +16,16 @@ In a Focused Report or Response Report, each narrative has a **Review Team Comme
 
 You choose the step when you set up a clone, and run setup again to move on to the next one (see [Set up the report](#set-up-the-report)).
 
+## Start here
+
+After you download or clone the project, double-click:
+
+```
+Start-Here.bat
+```
+
+It opens a window with a button for each thing you can do, and shows which one is next: **Set up**, **Change settings**, **Build the report**, and **Update this project**. The sections below explain each one, and how to do the same from the command line.
+
 ## Prerequisites
 
 To check your computer for everything below, and install what is missing, run:
@@ -217,7 +227,7 @@ Once a day, `convert_and_render.bat` asks GitHub whether there is a newer versio
 
 1. Change the number in `VERSION`.
 2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
-3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, `tests\Test-Installer.ps1 -Build`, `tests\Test-Builder.ps1`, `tests\Test-UpdateWindow.ps1`, and `tests\Test-Settings.ps1`.
+3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, `tests\Test-Installer.ps1 -Build`, `tests\Test-Builder.ps1`, `tests\Test-UpdateWindow.ps1`, `tests\Test-Settings.ps1`, and `tests\Test-Start.ps1`.
 4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
 
 ## Configure Quarto
