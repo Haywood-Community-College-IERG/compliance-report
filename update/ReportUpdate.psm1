@@ -122,7 +122,11 @@ function Get-FilePlan {
         $m = Get-Signature $mine_file
         $b = Get-Signature $base_file
         $n = Get-Signature $new_file
-        if ($m -eq $n -or $n -eq $b) { continue }      # already the same, or nothing new
+        if ($m -eq $n) { continue }
+        if ($n -eq $b) {                               # nothing new
+            if ($m) { @{ path = $path; action = "kept" } }
+            continue
+        }
         if (!$n) { @{ path = $path; action = if ($m -eq $b) { "remove" } else { "unused" } } }
         elseif (!$m) { @{ path = $path; action = "add"; source = $new_file } }
         elseif ($m -eq $b) { @{ path = $path; action = "update"; source = $new_file } }
@@ -220,8 +224,9 @@ function Copy-Setting {
 }
 
 function Format-Value {
-    param ([string]$text)
-    if ($text.Length -gt 90) { return "a new list or text (see report.json)" }
+    # A value to show, or what it is when it is too long to show.
+    param ([string]$text, $preset)
+    if ($text.Length -gt 90) { return "the default for the $($preset['titles']['report'])" }
     return $text
 }
 
@@ -276,7 +281,7 @@ function Get-SettingsPlan {
                     if ($was_default) { Copy-Setting $preset $settings $to }
                 }
                 $found.table.Remove($found.key)
-                $said.Add("$name is now called $to, set to $(Format-Value (Get-ValueText $settings $to))")
+                $said.Add("$name is now called $to, set to $(Format-Value (Get-ValueText $settings $to) $preset)")
             } elseif ($change["removed"]) {
                 $found.table.Remove($found.key)
                 $said.Add("$name is removed: $($change['removed'])")
@@ -296,12 +301,12 @@ function Get-SettingsPlan {
         if ($mine -eq $now) { continue }
         if ($null -eq $mine) {
             Copy-Setting $preset $settings $name
-            $said.Add("$name is new, set to $(Format-Value $now). $($describe[$name])")
+            $said.Add("$name is new, set to $(Format-Value $now $preset). $($describe[$name])")
         } elseif ($name -in "step", "response", "description", "review_team" -or $mine -eq $before) {
             Copy-Setting $preset $settings $name
-            $said.Add("$name changes to $(Format-Value $now)")
+            $said.Add("$name changes to $(Format-Value $now $preset)")
         } elseif ($before -and $before -ne $now) {
-            $notices.Add("$name has a new default: $(Format-Value $now). Yours is kept.")
+            $notices.Add("$name has a new default: $(Format-Value $now $preset). Yours is kept.")
         }
     }
 
@@ -360,7 +365,7 @@ function Get-UpdatePlan {
         notices     = $settings.notices
         report_json = $settings.json
         retired     = $retired
-        has_changes = [bool]($settings.json -or ($files | Where-Object { $_.action -ne "unused" }))
+        has_changes = [bool]($settings.json -or ($files | Where-Object { $_.action -notin "kept", "unused" }))
     }
 }
 
@@ -371,7 +376,7 @@ function Invoke-UpdatePlan {
     $backup = Join-Path $project "_updates/$(Get-Date -Format 'yyyy-MM-dd HHmmss')"
     $readme = Join-Path $project "README.md"
     $crlf = !(Test-Path $readme) -or $latin1.GetString((Read-Bytes $readme)).Contains("`r`n")
-    $todo = @($Plan.files | Where-Object { $_.action -notin "keep", "unused" })
+    $todo = @($Plan.files | Where-Object { $_.action -notin "keep", "kept", "unused" })
     if ($Plan.report_json) { $todo += @{ path = "report.json"; action = "settings" } }
 
     # Back up everything before changing anything.

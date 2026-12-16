@@ -57,6 +57,8 @@ try {
     Add-Content "$dir/README.md" "Our own note"
     $before = Get-State $dir
     Check "preview succeeds" ((Update $dir @("-From", $new, "-Preview")) -eq 0)
+    Check "preview counts files and lists the college's edits" ($output -match "\d+ to add" -and !$output.Contains("- VERSION") -and $output -match "(?s)Your changes that are kept\s+- custom\.scss")
+    Check "-Details lists every file" ((Update $dir @("-From", $new, "-Preview", "-Details")) -eq 0 -and $output.Contains("- VERSION"))
     Check "preview changes nothing" (!(Compare-Object $before (Get-State $dir)))
     Check "update succeeds" ((Update $dir @("-From", $new, "-Yes")) -eq 0)
     Check "version is $version" ((Get-Content "$dir/VERSION" -Raw).Trim() -eq $version)

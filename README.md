@@ -134,7 +134,7 @@ To bring your copy of the project up to date, run:
 Update-Report.bat
 ```
 
-It finds the newest version on GitHub and shows what is new, which files would change, and which settings in `report.json` would be renamed, added, removed, or given a new default. Nothing changes until you answer `y`.
+It finds the newest version on GitHub and shows what is new, how many files would change, which of your own edits are affected, and which settings in `report.json` would be renamed, added, removed, or given a new default. Nothing changes until you answer `y`.
 
 - **Your settings are kept.** Only settings you left at the old default change. Anything it cannot decide, such as a standard that no longer exists, is listed for you to check.
 - **Your edits are kept.** If you changed a file that the new version also changed, such as `_quarto-website.yml`, the two are combined. Where the same lines changed, the new version is used and the file is listed so you can redo your change. (Combining files needs [git](https://git-scm.com/). Without it, the new version is used.) Word files and images you changed are left alone.
@@ -143,6 +143,7 @@ It finds the newest version on GitHub and shows what is new, which files would c
 | Command | What it does |
 |---|---|
 | `Update-Report.bat -Preview` | Shows what would change, and stops. |
+| `Update-Report.bat -Details` | Lists every file that would be added, updated, or removed. Can be combined with `-Preview`. |
 | `Update-Report.bat -Undo` | Puts back the files the last update changed. |
 | `Update-Report.bat -Yes` | Updates without asking. |
 

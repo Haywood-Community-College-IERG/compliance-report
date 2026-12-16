@@ -2,6 +2,7 @@
 :: Update this copy of the project to the newest version, and bring report.json up to date.
 :: Shows what would change and asks before changing anything.
 ::     Update-Report.bat -Preview    only show what would change
+::     Update-Report.bat -Details    list every file, not just how many
 ::     Update-Report.bat -Undo       put back the files the last update changed
 
 where pwsh.exe >nul 2>&1

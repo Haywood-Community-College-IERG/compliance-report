@@ -6,6 +6,7 @@ param (
     [Parameter(Mandatory)][string]$NewVersion,
     [switch]$Preview,
     [switch]$Yes,
+    [switch]$Details,
     [switch]$Force
 )
 
@@ -41,14 +42,22 @@ try {
 
     foreach ($release in $plan.releases) { Show-List "New in version $($release.version) ($($release.date))" $release.notes }
 
+    $routine = [ordered]@{ add = "Files to add"; update = "Files to update"; remove = "Files to remove (no longer used)" }
     $headings = [ordered]@{
-        add      = "Files to add"
-        update   = "Files to update"
-        remove   = "Files to remove (no longer used)"
+        kept     = "Your changes that are kept"
         merge    = "Files you changed: your changes are combined with the new version"
         conflict = "Files where your changes and the new version overlap: the new version is used there. Redo your changes from the backup"
         keep     = "Files you changed: yours is kept, and the new version is saved with the backup"
         unused   = "Files you changed that this project no longer uses (kept)"
+    }
+    if ($Details) {
+        $headings = $routine + $headings
+    } else {
+        Show-List "Project files (add -Details to list them)" ($routine.Keys | ForEach-Object {
+            $action = $_
+            $count = @($plan.files | Where-Object { $_.action -eq $action }).Count
+            if ($count) { "$count to $action" }
+        })
     }
     foreach ($action in $headings.Keys) {
         Show-List $headings[$action] ($plan.files | Where-Object { $_.action -eq $action } | ForEach-Object { $_.path })
@@ -80,7 +89,7 @@ try {
     } else {
         Write-Host "Next: run Setup-Report.bat -CreateFolders to bring the starter narratives up to date, then convert_and_render.bat."
     }
-    if ($plan.files -and (Test-Path (Join-Path $Project ".git"))) {
+    if (($plan.files | Where-Object { $_.action -ne "kept" }) -and (Test-Path (Join-Path $Project ".git"))) {
         Write-Host "This folder is a git clone. The update made no commits, so git lists the updated files as modified."
     }
     exit 0

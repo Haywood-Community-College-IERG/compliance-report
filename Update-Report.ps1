@@ -22,6 +22,8 @@ param (
     [switch]$Preview,
     # Do not ask before updating.
     [switch]$Yes,
+    # List every file that would be added, updated, or removed, not just how many.
+    [switch]$Details,
     # Put back the files the last update changed.
     [switch]$Undo,
     # Update even if this copy is set up for a report the new version cannot build.
@@ -78,7 +80,7 @@ try {
     }
     $steps = Join-Path $new "update/Invoke-Update.ps1"
     if (!(Test-Path $steps)) { Write-Host "There is no newer version that this script can update to."; exit 1 }
-    & $steps -Project $project -NewVersion $new -Preview:$Preview -Yes:$Yes -Force:$Force
+    & $steps -Project $project -NewVersion $new -Preview:$Preview -Yes:$Yes -Details:$Details -Force:$Force
     exit $LASTEXITCODE
 } finally {
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
