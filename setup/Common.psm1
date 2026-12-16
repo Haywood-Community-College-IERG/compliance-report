@@ -70,10 +70,18 @@ function Format-Json {
     return $open + $line + (($items | ForEach-Object { $inner + $_ }) -join ",$line") + $line + $Indent + $close
 }
 
+function ConvertTo-LocalPath {
+    # A folder's path with the separator this computer uses (\ on Windows, / on macOS and Linux),
+    # and none at the end.
+    param ([string]$Path)
+    $separator = [IO.Path]::DirectorySeparatorChar
+    return $Path.Replace([char]"/", $separator).Replace([char]"\", $separator).TrimEnd($separator)
+}
+
 function Get-RelativePath {
     # The path of a file inside a folder, from that folder.
     param ([string]$Folder, [string]$Path)
-    $Folder = [IO.Path]::GetFullPath($Folder).TrimEnd("\", "/") + "\"
+    $Folder = (ConvertTo-LocalPath ([IO.Path]::GetFullPath($Folder))) + [IO.Path]::DirectorySeparatorChar
     return [IO.Path]::GetFullPath($Path).Substring($Folder.Length)
 }
 
@@ -81,7 +89,9 @@ function Get-LongPath {
     # A form of the path that Windows accepts at any length. Evidence in a synced folder can
     # have a path longer than the usual limit of 260 characters.
     param ([string]$Path)
-    $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path).Replace("/", "\")
+    $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    if ([IO.Path]::DirectorySeparatorChar -ne "\") { return $full }   # only Windows has the limit
+    $full = $full.Replace("/", "\")
     if ($full.StartsWith("\\?\")) { return $full }
     if ($full.StartsWith("\\")) { return "\\?\UNC\" + $full.Substring(2) }
     return "\\?\$full"
@@ -125,4 +135,4 @@ function Stop-Script {
     exit 1
 }
 
-Export-ModuleMember -Function Stop-Script, Edit-ZipText, Backup-Settings, Read-Text, Write-Text, ConvertTo-Table, Read-Json, Format-JsonString, Format-Json, Get-RelativePath, Get-LongPath
+Export-ModuleMember -Function Stop-Script, ConvertTo-LocalPath, Edit-ZipText, Backup-Settings, Read-Text, Write-Text, ConvertTo-Table, Read-Json, Format-JsonString, Format-Json, Get-RelativePath, Get-LongPath

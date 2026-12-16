@@ -442,7 +442,7 @@ function Get-Artifacts {
     foreach ($file in [IO.Directory]::GetFiles((Get-LongPath $src_fldr_str))) {
         # Skip hidden files, such as the ones Word makes while a document is open.
         if ([IO.File]::GetAttributes($file) -band [IO.FileAttributes]::Hidden) { continue }
-        $dst_file = "$dst_fldr_str/$(Get-EvidenceName $file.Substring($file.LastIndexOf("\") + 1))"
+        $dst_file = "$dst_fldr_str/$(Get-EvidenceName ([IO.Path]::GetFileName($file)))"
         dbg -group "GetArtifacts" -msg "copy $file to $dst_file"
         [IO.File]::Copy($file, (Get-LongPath $dst_file), $true)
     }

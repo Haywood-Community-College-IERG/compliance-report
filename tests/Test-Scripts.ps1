@@ -44,6 +44,9 @@ try {
     Check "JSON comes back the same" ((Format-Json (ConvertTo-Table (ConvertFrom-Json (Format-Json $value))) -Compress) -eq (Format-Json $value -Compress))
     Check "JSON leaves & < > ' readable" ((Format-Json $value).Contains("& <b> 'x'"))
 
+    $s = [IO.Path]::DirectorySeparatorChar
+    Check "folders use this computer's separator" ((ConvertTo-LocalPath "C:/a\b/c\") -eq "C:${s}a${s}b${s}c")
+
     Write-Host "Setup"
     $source = "$root\Jos$e & Co\Focused Report"
     $name = "St. Jos$e's College"

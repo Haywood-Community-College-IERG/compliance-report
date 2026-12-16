@@ -218,7 +218,7 @@ function Set-Field {
             $field.box.ItemsSource = @($field.values | ForEach-Object { if ($field.choices.Contains($_)) { $field.choices[$_] } elseif ($field.other) { $field.other -f $_ } else { "Other: $_" } })
             $field.box.SelectedIndex = [Array]::IndexOf($field.values, "$value")
         }
-        "folder" { $field.box.Text = "$value".Replace("/", "\") }
+        "folder" { $field.box.Text = ConvertTo-LocalPath "$value" }
         "image" {
             $folder = "$(Get-Setting $settings 'source.images_copy_path')"
             $field.values = @(Get-ChildItem -LiteralPath $folder -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match "^\.(png|jpe?g|svg)$" } | ForEach-Object { "images/$($_.Name)" })
@@ -615,7 +615,7 @@ function Get-Edited {
         $changed += $field.label.Replace("_", "")
     }
     # Folders inside the source folder move with it.
-    $slashes = { param($table, $name) "$(Get-Setting $table $name)".Replace("/", "\") }
+    $slashes = { param($table, $name) ConvertTo-LocalPath "$(Get-Setting $table $name)" }
     $old_path = & $slashes $settings "source.path"
     $new_path = & $slashes $new "source.path"
     if ($new_path -ne $old_path) {

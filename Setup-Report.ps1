@@ -160,11 +160,11 @@ if ($reuse) {
     $Report = $settings["report"]
     $templates = (Read-Preset $Report)["templates"]
     $principles_data = ConvertFrom-Json (Read-Text (Join-Path $PSScriptRoot $settings["principles_file"]))
-    $old_source = $settings["source"]["path"].Replace("/", "\")
+    $old_source = ConvertTo-LocalPath $settings["source"]["path"]
     if ($SourcePath) {
-        $SourcePath = $SourcePath.Replace("/", "\").TrimEnd("\")
+        $SourcePath = ConvertTo-LocalPath $SourcePath
         foreach ($key in @($settings["source"].Keys | Where-Object { $_ -like "*path" })) {
-            $value = $settings["source"][$key].Replace("/", "\")
+            $value = ConvertTo-LocalPath $settings["source"][$key]
             if ($value.StartsWith($old_source)) { $settings["source"][$key] = $SourcePath + $value.Substring($old_source.Length) }
         }
     } else { $SourcePath = $old_source }
@@ -218,16 +218,16 @@ if (!$SourcePath) {
     $parent = if ($previous) { Split-Path $previous["source"]["path"] } else { $env:USERPROFILE }
     $SourcePath = Ask "Source folder" (Join-Path $parent $settings["titles"]["report"])
 }
-$SourcePath = $SourcePath.Replace("/", "\").TrimEnd("\")
+$SourcePath = ConvertTo-LocalPath $SourcePath
 if ($previous -and ([IO.Path]::GetFullPath($SourcePath) -eq [IO.Path]::GetFullPath($previous["source"]["path"]))) {
     Stop-Script "The $($settings.titles.report) needs its own source folder, not the one for the $($previous['titles']['report'])."
 }
 
 $settings["source"] = [ordered]@{
     path               = $SourcePath
-    others_path        = "$SourcePath\Other Supporting Documents"
-    others_copy_path   = "$SourcePath\Support Files\Accreditation_Report_COPY"
-    images_copy_path   = "$SourcePath\Support Files\images_COPY"
+    others_path        = ConvertTo-LocalPath "$SourcePath/Other Supporting Documents"
+    others_copy_path   = ConvertTo-LocalPath "$SourcePath/Support Files/Accreditation_Report_COPY"
+    images_copy_path   = ConvertTo-LocalPath "$SourcePath/Support Files/images_COPY"
     # Word files and folders are named like "Standard 02.1", "Standard 22", or "Attestation A"
     standard_prefix    = "Standard "
     standard_suffix    = ""
@@ -683,7 +683,7 @@ if ($build) {
     $pdfs = @($settings["copy_files"] | Where-Object { $_ })
     if ($pdfs.Count -gt 0) {
         Write-Host ""
-        Write-Host "Still needed from you, in $SourcePath\Other Supporting Documents: $($pdfs -join ', ')"
+        Write-Host "Still needed from you, in $(Join-Path $SourcePath 'Other Supporting Documents'): $($pdfs -join ', ')"
         Write-Host "(the signed signature page and the completed Institutional Summary Form)."
     }
 }
