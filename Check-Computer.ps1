@@ -17,6 +17,8 @@ param (
     [switch]$NoInstall,
     # Install this one program without asking. The setup window uses this.
     [string]$Install,
+    # With -Install, do not ask anything if it does not work.
+    [switch]$Quiet,
     # Write the results as JSON. The setup window reads this.
     [switch]$Json
 )
@@ -40,9 +42,10 @@ if ($Json) {
     exit 0
 }
 if ($Install) {
-    Write-Host "Installing $Install. Answer any questions here."
+    Write-Host "Installing $Install."
     Write-Host ""
     if (Install-ComputerTool -Name $Install) { exit 0 }
+    if ($Quiet) { exit 1 }
     Show-Website $Install (Get-ComputerCheck | Where-Object { $_.name -eq $Install }).url
     exit 1
 }
@@ -73,12 +76,14 @@ if ($wanted -and !$NoInstall) {
             Write-Host "$($check.name) needs $($lacking -join ' and ') first. Skipping it."
             continue
         }
-        if ((Read-Host "Install $($check.name)? (y/n)") -notmatch "^\s*y") { continue }
+        $question = "Install $($check.name) for just you?"
+        if ($check.how -eq "page") { $question = "Open $($check.name)'s website to install it?" }
+        if ((Read-Host "$question (y/n)") -notmatch "^\s*y") { continue }
         if (Install-ComputerTool -Name $check.name) {
             $check.status = "ok"
             $installed = $true
             Write-Host "$($check.name) is installed." -ForegroundColor Green
-        } else {
+        } elseif ($check.how -ne "page") {
             Show-Website $check.name $check.url
         }
         Write-Host ""

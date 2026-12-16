@@ -2,6 +2,16 @@
   "_comment": "What changed in each version. Update-Report reads this to explain an update and to bring report.json up to date. For each release, list every setting that was renamed, removed, or given a new default. Describe every setting under settings; one that is missing there is reported as not used.",
   "releases": [
     {
+      "version": "2.5.1",
+      "date": "2026-12-16",
+      "notes": [
+        "The windows open without a terminal behind them.",
+        "Each build keeps a log in _logs, named with the date and time. The build window has a button to open them.",
+        "Quarto, Java, and Git install for just you, so you do not need an administrator."
+      ],
+      "settings": []
+    },
+    {
       "version": "2.5.0",
       "date": "2026-12-16",
       "notes": [

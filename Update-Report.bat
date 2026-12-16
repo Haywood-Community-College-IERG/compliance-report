@@ -11,7 +11,6 @@
 :: batch file before the rest of the line runs, so Windows does not look for it again.
 :: Clearing PSModulePath keeps Windows' PowerShell from loading PowerShell 7's modules.
 IF "%~1"=="" (
-    ECHO Opening the update window. Keep this window open until you are done.
-    (GOTO) 2>nul & SET "PSModulePath=" & powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0setup\Update-Report.ps1"
+    (GOTO) 2>nul & SET "PSModulePath=" & START "" conhost.exe --headless powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0setup\Open-Window.ps1" Update-Report
 )
 (GOTO) 2>nul & SET "PSModulePath=" & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Update-Report.ps1" %*

@@ -20,6 +20,7 @@
           <Button x:Name="OpenWebsite" Content="Open _website" Margin="0,0,8,0"/>
           <Button x:Name="OpenPdf" Content="Open _PDF" Margin="0,0,8,0"/>
           <Button x:Name="OpenFolder" Content="Open _folder" Margin="0,0,8,0" AutomationProperties.Name="Open the folder with the finished report"/>
+          <Button x:Name="OpenLogs" Content="Open _logs" Margin="0,0,8,0" AutomationProperties.Name="Open the folder with the log of each build"/>
         </StackPanel>
       </DockPanel>
     </Border>

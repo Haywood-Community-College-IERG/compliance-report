@@ -783,8 +783,7 @@ $ui.AddSection.Add_Click({
 })
 $ui.OpenSetup.Add_Click({
     if ((Get-Edited).changed.Count) { Show-Message "Save your changes here first."; return }
-    Start-Process -FilePath (Join-Path $project "Install-Report.bat") -WorkingDirectory $project
-    $window.Close()
+    if (Open-ProjectWindow "Install-Report") { $window.Close() }
 })
 $ui.OpenFile.Add_Click({ Start-Process -FilePath "notepad.exe" -ArgumentList "`"$settings_file`"" })
 $ui.Save.Add_Click({ $null = Save-Settings })

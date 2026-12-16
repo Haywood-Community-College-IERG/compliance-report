@@ -204,6 +204,14 @@ function Start-Build {
     Start-BatchFile "convert_and_render.bat" { param ($code, $text) Complete-Build $code $text } $ui.Output { param ($text) Show-Steps $text "working" }
 }
 
+function Save-BuildLog {
+    # The log starts with how it turned out and the things to fix.
+    param ([string]$text, $problems)
+    $summary = @("$($ui.Message.Text) $($ui.Status.Text)".Trim()) + @($problems | Where-Object { $_ } | ForEach-Object { "- $($_.place): $($_.say) $($_.fix)" })
+    Save-Log "Build" $text ($summary -join "`n")
+    $ui.OpenLogs.IsEnabled = $true
+}
+
 function Complete-Build {
     param ([int]$code, [string]$text)
     $ui.Stop.IsEnabled = $false
@@ -213,6 +221,7 @@ function Complete-Build {
     if ($script:stopped) {
         Show-Steps $text "stopped"
         $ui.Status.Text = "Stopped. The report was not finished."
+        Save-BuildLog $text $problems
         Send-Announcement $ui.Status
         return
     }
@@ -224,6 +233,7 @@ function Complete-Build {
         if ($text -match "missing alt text") { $reason = "The PDF cannot be built until every picture has alt text. See the list below." }
         if (!$reason) { $reason = "Open Details to see what happened." }
         Show-Message "The report was not finished. $reason"
+        Save-BuildLog $text $problems
         return
     }
     Show-Steps $text "done"
@@ -235,6 +245,7 @@ function Complete-Build {
     if ($text -match "(?m)^(Version \S+) of this project is available") { $status += " $($Matches[1]) of this project is also available. To get it, run Update-Report.bat." }
     $ui.Status.Text = $status
     Send-Announcement $ui.Status
+    Save-BuildLog $text $problems
     if ($ui.CheckWebsite.IsChecked) { Start-WebsiteCheck $status }
 }
 
@@ -257,6 +268,7 @@ function Start-WebsiteCheck {
             if ([int]$Matches[2]) { $result = "The accessibility check found something on $($Matches[2]) of $($Matches[1]) website pages. See accessibility-report.txt in the project folder." }
         }
         $ui.Status.Text = "$($script:build_status) $result"
+        Save-Log "Website accessibility check" $text $result
         Send-Announcement $ui.Status
     } $ui.Output
 }
@@ -266,6 +278,9 @@ $ui.Stop.Add_Click({ $script:stopped = $true; Stop-Work })
 $ui.Close.Add_Click({ $window.Close() })
 $ui.OpenWebsite.Add_Click({ Start-Process -FilePath $website })
 $ui.OpenPdf.Add_Click({ Start-Process -FilePath $pdf })
+$logs = Join-Path $project "_logs"
+$ui.OpenLogs.IsEnabled = Test-Path -LiteralPath $logs
+$ui.OpenLogs.Add_Click({ Start-Process -FilePath "explorer.exe" -ArgumentList "`"$logs`"" })
 $ui.OpenFolder.Add_Click({ Start-Process -FilePath "explorer.exe" -ArgumentList "`"$finished`"" })
 
 ### Start

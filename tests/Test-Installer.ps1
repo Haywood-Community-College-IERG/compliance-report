@@ -150,11 +150,18 @@ try {
     $real_script = $check_script
     # A stand-in that fails to install, then checks the computer as usual.
     $script:check_script = "$root\stand-in.ps1"
-    [IO.File]::WriteAllText($check_script, "param ([string]`$Install, [switch]`$Json) if (`$Install) { exit 1 }; & '$real_script' -Json")
-    Install-Tool "Google Chrome"
+    [IO.File]::WriteAllText($check_script, "param ([string]`$Install, [switch]`$Json, [switch]`$Quiet) if (`$Install) { Write-Host 'ERROR: A made-up reason.'; exit 1 }; & '$real_script' -Json")
+    Install-Tool "Java"
+    Check "it says what it is doing" ($ui.ToolNote.Text -like "Installing Java for just you*" -and $ui.ToolProgress.IsVisible)
     Wait-Work
     Wait-Work
-    Check "a failed install says what to do, and the list comes back" ($ui.Message.Text -like "Google Chrome was not installed.*" -and $ui.Tools.Children.Count -eq $tools.Count)
+    Check "a failed install says why and what to do, and the list comes back" ($ui.Message.Text -eq "A made-up reason. To install it yourself, choose Website beside it, then choose Check again." -and !$ui.ToolProgress.IsVisible -and $ui.Tools.Children.Count -eq $tools.Count)
+    $script:tools = @($tools | ForEach-Object { $t = $_.PSObject.Copy(); if ($t.name -eq "Java") { $t.status = "missing" }; $t })
+    $ui.Tools.Children.Clear()
+    foreach ($tool in $script:tools) { Add-ToolRow $tool }
+    $site = @($ui.Tools.Children | ForEach-Object { $_.Children } | Where-Object { $_ -is [Windows.Controls.Button] -and $_.Content -eq "Website" })
+    Check "and only it has a button for its website" ($site.Count -eq 1 -and $site[0].Tag -eq "https://adoptium.net/")
+    Save-Picture "1 Computer, install failed"
     $window.Close()
     [IO.File]::WriteAllText("$copy\Setup-Report.ps1", "Import-Module '$copy\setup\Common.psm1'; Stop-Script 'A made-up problem'")
     . "$copy\setup\Install-Report.ps1" -NoShow

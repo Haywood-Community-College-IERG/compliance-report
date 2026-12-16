@@ -34,7 +34,7 @@ To check your computer for everything below, and install what is missing, run:
 Check-Computer.bat
 ```
 
-It says what each program is for and asks before installing each one. Quarto is required; the rest are optional. Add `-NoInstall` to only check.
+It says what each program is for and asks before installing each one. They install for just you, so you do not need an administrator. (For Chrome, it opens Google's website.) Quarto is required; the rest are optional. Add `-NoInstall` to only check.
 
 ### Quarto
 
@@ -198,6 +198,8 @@ Build-Report.bat
 ```
 
 It builds the website and PDF, shows how far along it is, and lists what to fix in the Word documents: missing evidence files, links to standards that are not in the report, pictures without alt text, skipped heading levels, and missing documents. Choose **Open in Word** beside one to fix it, then build again. It can also check the website's accessibility.
+
+Each build keeps a log in `_logs`, named with the date and time. It starts with how the build turned out and what to fix. The newest 30 are kept, and **Open logs** shows them.
 
 To build from the command line, run `convert_and_render.bat`. The finished report is in `Accreditation_Report` and `Accreditation_Report.zip` either way.
 

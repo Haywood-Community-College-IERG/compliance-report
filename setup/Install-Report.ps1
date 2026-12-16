@@ -93,6 +93,7 @@ function Update-Count { $ui.StandardsCount.Text = "$(@(Get-Standards).Count) sel
 
 $check_script = Join-Path $project "Check-Computer.ps1"
 $tools = @()
+$failed_tools = @()   # ones that did not install
 
 function Start-ComputerCheck {
     $ui.Tools.Children.Clear()
@@ -115,9 +116,21 @@ function Add-ToolRow {
     $row = New-Object Windows.Controls.DockPanel
     $row.Margin = "0,0,12,14"
     $state = switch ($tool.status) { "ok" { "Installed" } "old" { "Too old" } default { "Missing" } }
+    if ($tool.status -ne "ok" -and $script:failed_tools -contains $tool.name) {
+        # The install did not work, so offer its website too.
+        $site = New-Object Windows.Controls.Button
+        $site.Content = "Website"
+        $site.Tag = $tool.url
+        $site.VerticalAlignment = "Center"
+        $site.Margin = "8,0,0,0"
+        [Windows.Automation.AutomationProperties]::SetName($site, "Open $($tool.name)'s website to install it yourself")
+        [Windows.Controls.DockPanel]::SetDock($site, "Right")
+        $site.Add_Click({ Start-Process $this.Tag })
+        $null = $row.Children.Add($site)
+    }
     if ($tool.status -ne "ok") {
         $button = New-Object Windows.Controls.Button
-        $button.Content = "Install"
+        $button.Content = $(if ($tool.how -eq "page") { "Get it" } else { "Install" })
         $button.Tag = $tool.name
         $button.VerticalAlignment = "Center"
         [Windows.Automation.AutomationProperties]::SetName($button, "Install $($tool.name)")
@@ -141,6 +154,15 @@ function Add-ToolRow {
     $null = $ui.Tools.Children.Add($row)
 }
 
+function Add-FailedTool { param ([string]$name) $script:failed_tools += $name }
+
+function Show-Progress {
+    param ([string]$text)
+    $ui.ToolNote.Text = $text
+    $ui.ToolProgress.Visibility = $(if ($text -like "Installing*") { "Visible" } else { "Collapsed" })
+    if ($text) { Send-Announcement $ui.ToolNote }
+}
+
 function Install-Tool {
     param ([string]$name)
     if ($script:work) { return }
@@ -148,13 +170,34 @@ function Install-Tool {
     $lacking = @($tool.needs | Where-Object { $need = $_; $need -and ($script:tools | Where-Object { $_.name -eq $need }).status -ne "ok" })
     if ($lacking) { Show-Message "$name needs $($lacking -join ' and ') first."; return }
     Show-Message ""
+    if ($tool.how -eq "page") {
+        Start-Process $tool.url
+        Show-Progress "$name's website is open in your browser. If Windows asks for permission while it installs, choose No to install it for just you. Then choose Check again."
+        return
+    }
     $ui.CheckAgain.IsEnabled = $false
-    # In its own window, so you can see the installer and answer its questions.
-    Start-Work $windows_powershell "-NoProfile -ExecutionPolicy Bypass -File $(Join-Arguments $check_script) -Install $(Join-Arguments $name)" {
-        param ($code)
+    foreach ($row in $ui.Tools.Children) { foreach ($item in $row.Children) { if ($item -is [Windows.Controls.Button]) { $item.IsEnabled = $false } } }
+    $command = "-NoProfile -ExecutionPolicy Bypass -File $(Join-Arguments $check_script) -Install $(Join-Arguments $name)"
+    $done = {
+        param ($code, $text)
+        Show-Progress ""
+        if ($text) { Save-Log "Install $name" $text "Exit code $code" }
+        if ($code -ne 0) { Add-FailedTool $name }
         Start-ComputerCheck
-        if ($code -ne 0) { Show-Message "$name was not installed. If you install it from its website, choose Check again." }
-    }.GetNewClosure() -OwnWindow
+        if ($code -ne 0) {
+            $reason = [regex]::Match("$text", "(?m)^ERROR: (.+?)\s*$").Groups[1].Value
+            if (!$reason) { $reason = "$name was not installed." }
+            Show-Message "$reason To install it yourself, choose Website beside it, then choose Check again."
+        }
+    }.GetNewClosure()
+    if ($tool.how -eq "winget") {
+        # winget may have a license agreement to answer, so it needs a window of its own.
+        Show-Progress "Installing $name in another window. Answer any questions there."
+        Start-Work $windows_powershell $command $done -OwnWindow
+    } else {
+        Show-Progress "Installing $name for just you. This can take a few minutes..."
+        Start-Work $windows_powershell "$command -Quiet" $done
+    }
 }
 
 ### Pages
@@ -328,12 +371,14 @@ function Start-Setup {
     Send-Announcement $ui.Status
     Start-Work $windows_powershell (Get-SetupArguments) {
         param ($code, $text)
+        Save-Log "Setup" $text "Exit code $code"
         if ($code -ne 0) { Stop-Setup $false "Setup did not finish. The message below says why. Choose Back to change your answers."; return }
         if (!$ui.TestBuild.IsChecked) { Stop-Setup $true "Your report is set up."; return }
         $ui.Status.Text = "Your report is set up. Building it now, which can take a minute or two..."
         Send-Announcement $ui.Status
         Start-BatchFile "convert_and_render.bat" {
             param ($code, $text)
+            Save-Log "Build" $text "Exit code $code"
             if ($code -eq 0) { Stop-Setup $true "Your report is set up, and it builds. Next, write the narratives in the source folder. To build the report again, run Build-Report.bat." }
             else { Stop-Setup $true "Your report is set up, but it did not build. The message below says why." }
             $ui.OpenReport.Visibility = $(if ($code -eq 0) { "Visible" } else { "Collapsed" })

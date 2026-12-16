@@ -44,7 +44,9 @@
 
         <ScrollViewer x:Name="PageComputer" VerticalScrollBarVisibility="Auto" Focusable="False">
           <StackPanel>
-            <TextBlock Style="{StaticResource Text}" Text="The project uses these programs. Quarto is required. The others are optional, and you can add them later."/>
+            <TextBlock Style="{StaticResource Text}" Text="The project uses these programs. Quarto is required. The others are optional, and you can add them later. They install for just you, so you do not need an administrator."/>
+            <TextBlock x:Name="ToolNote" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <ProgressBar x:Name="ToolProgress" Height="6" IsIndeterminate="True" Margin="0,6,0,12" Visibility="Collapsed" AutomationProperties.Name="Installing"/>
             <StackPanel x:Name="Tools"/>
             <Button x:Name="CheckAgain" Content="_Check again" HorizontalAlignment="Left" Margin="0,4,0,0"/>
           </StackPanel>

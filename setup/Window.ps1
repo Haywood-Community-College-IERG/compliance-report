@@ -47,6 +47,37 @@ function Join-Arguments {
     return ($list | ForEach-Object { '"' + (($_ -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"' }) -join " "
 }
 
+### Logs
+
+function Save-Log {
+    # Keep what a build or install wrote, in _logs, named with the date and time. Keeps the newest 30.
+    param ([string]$name, [string]$text, [string]$summary)
+    try {
+        $folder = Join-Path $project "_logs"
+        $null = New-Item -ItemType Directory -Force -Path $folder
+        $time = Get-Date
+        $file = Join-Path $folder "$($time.ToString('yyyy-MM-dd HHmmss')) $name.txt"
+        $line = [Environment]::NewLine
+        $top = "$name, $($time.ToString('yyyy-MM-dd h:mm:ss tt'))$line$(($summary -split '\r?\n') -join $line)$line$('-' * 70)$line"
+        [IO.File]::WriteAllText($file, $top + ($text -replace "\r?\n", $line), (New-Object Text.UTF8Encoding($true)))
+        Get-ChildItem -LiteralPath $folder -Filter *.txt | Sort-Object Name -Descending | Select-Object -Skip 30 | Remove-Item -Force
+    } catch { }   # a log is not worth stopping for
+}
+
+### Opening another of the windows
+
+function Open-ProjectWindow {
+    # "Build-Report", for example. Returns $false, and says so, when it is missing.
+    param ([string]$name)
+    if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot "$name.ps1"))) {
+        Show-Message "$name is missing. Update this project to put it back."
+        return $false
+    }
+    $list = @("--headless", "powershell.exe", "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $PSScriptRoot "Open-Window.ps1"), $name)
+    Start-Process -FilePath "conhost.exe" -ArgumentList (Join-Arguments $list) -WorkingDirectory $project
+    return $true
+}
+
 ### Colors
 
 function Get-Brightness {

@@ -127,3 +127,5 @@ Summary.pdf
 /_updates
 # Settings from before each change (Edit-Settings and Setup-Report)
 /_backups
+# What each build and install wrote
+/_logs

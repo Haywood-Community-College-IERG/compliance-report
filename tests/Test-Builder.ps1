@@ -109,6 +109,12 @@ try {
     Check "a missing folder is listed" ($listed -contains "Standard 11: It has no folder in the source folder, so it is not in the report.")
     Check "Open in Word has the right document" ((Find-Document "Standard 2.1") -eq $narrative -and !(Find-Document "Standard 11"))
     Save-Picture "Build 5 Things to fix"
+    $log = Get-ChildItem "$copy\_logs\* Build.txt" | Sort-Object Name | Select-Object -Last 1
+    $text = [IO.File]::ReadAllText($log.FullName)
+    Check "the build has a log that starts with what to fix" ($log.Name -match "^\d{4}-\d\d-\d\d \d{6} Build\.txt$" -and $text -match "(?s)^Build, .*things to fix.*- Standard 2\.1: The evidence file Missing-Policy\.pdf is missing.*-{70}.*Migrate Word documents" -and $ui.OpenLogs.IsEnabled)
+    1..35 | ForEach-Object { Write-Text ("$copy\_logs\2020-01-01 0000{0:00} Build.txt" -f $_) "x" }
+    Save-Log "Test" "x" "y"
+    Check "only the newest 30 logs are kept" (@(Get-ChildItem "$copy\_logs").Count -eq 30 -and (Test-Path $log.FullName))
 
     Write-Host "A picture without alt text"
     $fake = "(W) accreditation: Image has no alt text (Standard 2.1 - /images/x.png). Add alt text in Word.`r`nRender markdown to pdf.`r`nERROR: error: PDF/UA-1 error: missing alt text`r`nERROR: Typst compilation failed"

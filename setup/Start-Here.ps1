@@ -14,10 +14,10 @@ $busy_question = "Still working. Stop it and close?"
 . (Join-Path $PSScriptRoot "Window.ps1")
 
 $buttons = [ordered]@{
-    Setup    = @{ file = "Install-Report.bat"; text = "Check this computer, choose the report, and fill in your college's details and logos. Use it again to move on to the next report." }
-    Settings = @{ file = "Edit-Settings.bat"; text = "Titles, contacts, standards, the sections of the report, folders, and more." }
-    Build    = @{ file = "Build-Report.bat"; text = "Make the website and PDF, and see what to fix in the Word documents." }
-    Update   = @{ file = "Update-Report.bat"; text = "Get the newest version. Your settings and changes are kept, and you can undo it." }
+    Setup    = @{ file = "Install-Report"; text = "Check this computer, choose the report, and fill in your college's details and logos. Use it again to move on to the next report." }
+    Settings = @{ file = "Edit-Settings"; text = "Titles, contacts, standards, the sections of the report, folders, and more." }
+    Build    = @{ file = "Build-Report"; text = "Make the website and PDF, and see what to fix in the Word documents." }
+    Update   = @{ file = "Update-Report"; text = "Get the newest version. Your settings and changes are kept, and you can undo it." }
 }
 
 function Get-State {
@@ -71,9 +71,7 @@ function Show-State {
 function Open-Window {
     param ([string]$file)
     Show-Message ""
-    $path = Join-Path $project $file
-    if (!(Test-Path -LiteralPath $path)) { Show-Message "$file is missing. Update this project to put it back."; return }
-    Start-Process -FilePath $path -WorkingDirectory $project -WindowStyle Minimized
+    $null = Open-ProjectWindow $file
 }
 
 foreach ($name in $buttons.Keys) { $ui[$name].Add_Click({ Open-Window $buttons[$this.Name].file }) }

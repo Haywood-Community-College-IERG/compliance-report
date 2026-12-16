@@ -12,14 +12,14 @@ param ([string]$Pictures)
 try {
     Copy-Project
     . "$copy\setup\Start-Here.ps1" -NoShow
-    function Start-Process { param ($FilePath, $WorkingDirectory, $WindowStyle) $script:opened = $FilePath }
+    function Start-Process { param ($FilePath, $ArgumentList, $WorkingDirectory) $script:opened = "$FilePath $ArgumentList" }
     Show-OffScreen
     Check "a new copy starts with Set up" ($ui.Setup.IsDefault -and $ui.SetupText.Text -like "Next step:*" -and !$ui.Build.IsEnabled -and !$ui.Settings.IsEnabled)
     Save-Picture "Start 1 New"
     foreach ($name in $buttons.Keys) {
         $script:opened = $null
         Press $name
-        Check "$name opens a file that exists" ($opened -eq "$copy\$($buttons[$name].file)" -and (Test-Path $opened))
+        Check "$name opens a file that exists" ($opened -like "conhost.exe ""--headless""*""$copy\setup\Open-Window.ps1"" ""$($buttons[$name].file)""" -and (Test-Path "$copy\setup\$($buttons[$name].file).ps1") -and (Test-Path "$copy\$($buttons[$name].file).bat"))
     }
 
     Copy-Item "$copy\reports\focused.json" "$copy\report.json"
@@ -43,9 +43,9 @@ try {
     Write-Text "$copy\report.json" "{"
     Show-State
     Check "a broken file does not stop it" ($ui.Status.Text -eq "The settings cannot be read" -and $ui.Settings.IsEnabled)
-    Remove-Item "$copy\Build-Report.bat"
-    Open-Window "Build-Report.bat"
-    Check "a missing file is explained" ($ui.Message.Text -like "Build-Report.bat is missing*")
+    Remove-Item "$copy\setup\Build-Report.ps1"
+    Open-Window "Build-Report"
+    Check "a missing file is explained" ($ui.Message.Text -like "Build-Report is missing*")
     $window.Close()
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

@@ -6,6 +6,5 @@
 SETLOCAL
 :: See Check-Computer.bat for why it starts this way.
 SET "PSModulePath="
-ECHO Opening the setup window. Keep this window open until you are done.
-powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0setup\Install-Report.ps1"
-EXIT /b %errorlevel%
+:: conhost --headless runs it with no terminal, and this one closes right away.
+START "" conhost.exe --headless powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0setup\Open-Window.ps1" Install-Report
