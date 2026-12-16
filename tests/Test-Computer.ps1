@@ -40,6 +40,9 @@ try {
     Check "winget is asked for the right package" ((Get-Content "$root\asked.txt") -like "install --id Microsoft.PowerShell --exact*")
     Set-Content "$root\bin\winget.bat" "@EXIT /b 1"
     Check "a failed install is reported" (!(Install-ComputerTool -Name "Google Chrome"))
+    Set-Content "$root\bin\winget.bat" "@EXIT /b -1978335215"
+    $said = Install-ComputerTool -Name "Google Chrome" 6>&1 | Out-String
+    Check "an installer winget does not recognize is explained" ($said.Contains("winget has not caught up") -and $said.Contains("False"))
     Remove-Item "$root\bin\winget.bat"
     Check "no winget is not an error" (!(Install-ComputerTool -Name "Google Chrome"))
 } finally {

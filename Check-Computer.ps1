@@ -25,6 +25,17 @@ param (
 $ErrorActionPreference = "Stop"
 Import-Module (Join-Path $PSScriptRoot "setup\Computer.psm1") -Force
 
+function Show-Website {
+    # After an install did not work, offer the program's own download page.
+    param ([string]$name, [string]$url)
+    Write-Host ""
+    Write-Host "$name was not installed. You can download it from $url" -ForegroundColor Yellow
+    if ((Read-Host "Open that page now? (y/n)") -match "^\s*y") {
+        Start-Process $url
+        Write-Host "After you install it, check this computer again."
+    }
+}
+
 if ($Json) {
     ConvertTo-Json -InputObject @(Get-ComputerCheck) -Compress
     exit 0
@@ -33,9 +44,7 @@ if ($Install) {
     Write-Host "Installing $Install. Answer any questions here."
     Write-Host ""
     if (Install-ComputerTool -Name $Install) { exit 0 }
-    Write-Host ""
-    Write-Host "$Install was not installed." -ForegroundColor Yellow
-    $null = Read-Host "Press Enter to close this window"
+    Show-Website $Install (Get-ComputerCheck | Where-Object { $_.name -eq $Install }).url
     exit 1
 }
 
@@ -71,7 +80,7 @@ if ($wanted -and !$NoInstall) {
             $installed = $true
             Write-Host "$($check.name) is installed." -ForegroundColor Green
         } else {
-            Write-Host "$($check.name) was not installed. You can download it from $($check.url)" -ForegroundColor Yellow
+            Show-Website $check.name $check.url
         }
         Write-Host ""
     }

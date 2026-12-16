@@ -95,6 +95,12 @@ function Install-ComputerTool {
             & quarto install $tool.quarto | Out-Host
         } elseif (Test-Command "winget") {
             & winget install --id $tool.package --exact --source winget | Out-Host
+            if ($LASTEXITCODE -eq -1978335215) {
+                # The file is not the one winget has on record. Never skip that check.
+                Write-Host ""
+                Write-Host "winget stopped because the installer is not the one it has on record. That usually means"
+                Write-Host "$Name came out with a new version and winget has not caught up. Use its own website instead."
+            }
         } else {
             Write-Host "Windows' installer (winget) is not on this computer. Download $Name from $($tool.url)"
         }

@@ -220,7 +220,11 @@ function Install-Tool {
     Show-Message ""
     $ui.CheckAgain.IsEnabled = $false
     # In its own window, so you can see the installer and answer its questions.
-    Start-Work $windows_powershell "-NoProfile -ExecutionPolicy Bypass -File $(Join-Arguments $check_script) -Install $(Join-Arguments $name)" { Start-ComputerCheck } -OwnWindow
+    Start-Work $windows_powershell "-NoProfile -ExecutionPolicy Bypass -File $(Join-Arguments $check_script) -Install $(Join-Arguments $name)" {
+        param ($code)
+        Start-ComputerCheck
+        if ($code -ne 0) { Show-Message "$name was not installed. If you install it from its website, choose Check again." }
+    }.GetNewClosure() -OwnWindow
 }
 
 ### Pages

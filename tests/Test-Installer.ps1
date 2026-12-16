@@ -189,6 +189,17 @@ try {
     $window.Close()
 
     Write-Host "When something goes wrong"
+    . "$copy\setup\Install-Report.ps1" -NoShow
+    Open-Window
+    $real_script = $check_script
+    # A stand-in that fails to install, then checks the computer as usual.
+    $script:check_script = "$root\stand-in.ps1"
+    [IO.File]::WriteAllText($check_script, "param ([string]`$Install, [switch]`$Json) if (`$Install) { exit 1 }; & '$real_script' -Json")
+    Install-Tool "Google Chrome"
+    Wait-Work
+    Wait-Work
+    Check "a failed install says what to do, and the list comes back" ($ui.Message.Text -like "Google Chrome was not installed.*" -and $ui.Tools.Children.Count -eq $tools.Count)
+    $window.Close()
     [IO.File]::WriteAllText("$copy\Setup-Report.ps1", "Write-Error 'A made-up problem'; exit 1")
     . "$copy\setup\Install-Report.ps1" -NoShow
     Open-Window
