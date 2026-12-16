@@ -726,7 +726,7 @@ $blank = @(
 )
 Write-Host ""
 Write-Host "Next steps:"
-if ($blank) { Write-Host "  1. Open report.json and fill in what is missing from the title page: $($blank -join ', ')." }
+if ($blank) { Write-Host "  1. Run Edit-Settings.bat (or open report.json) and fill in what is missing from the title page: $($blank -join ', ')." }
 else { Write-Host "  1. Look over report.json. The title page is filled in." }
 Write-Host "  2. Write each narrative (the Word document in each folder under $SourcePath)"
 Write-Host "     and put its evidence PDFs in that folder's _Artifacts folder."

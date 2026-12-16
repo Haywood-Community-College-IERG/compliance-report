@@ -137,7 +137,7 @@ Every Word file Setup creates gets its own document properties (File > Info in W
 
 If the source folder already has files in it, Setup leaves it alone. To add whatever is missing, run `Setup-Report.bat -CreateFolders` (it keeps the settings already in `report.json`). Existing files are never replaced. An existing narrative is only brought up to date where the writer has not changed what Setup put there: the standard's text placeholder ("Paste the text of the standard here..."), the plain ☐ Judgment line (made into checkboxes), a Judgment line that still has older choices such as Compliance, Partial Compliance, and Non-Compliance and no box checked (changed to Met and Not Met), the narrative instructions, and the old "Link to Artifact - Job Description" and "Link to Artifact - Resume" style names (renamed "Link to Job Description" and "Link to Resume"; the old names still work in the report). Use `-NoFolders` to skip this step. For a Quality Assurance Report, you still need to add the signed `Signatures.pdf` and the completed `Summary.pdf` to Other Supporting Documents.
 
-It writes **`report.json`**, the one settings file the other scripts read. Open it and fill in the address, website, contacts, and report date. To start over, run `Setup-Report.bat -Force`, or edit `report.json`.
+It writes **`report.json`**, the one settings file the other scripts read. To change it, run `Edit-Settings.bat` (see [Change the settings](#change-the-settings)) or open it in a text editor. Fill in the address, website, contacts, and report date. To start over, run `Setup-Report.bat -Force`, or edit `report.json`.
 
 | Setting in `report.json` | What it does |
 |---|---|
@@ -155,6 +155,18 @@ It writes **`report.json`**, the one settings file the other scripts read. Open 
 | `parts` | The sections of the PDF, in order, with their headings and the alt text for the signature and summary pages. The standards and the attestations are separate parts. |
 
 The defaults for each report are in `reports/quality-assurance.json`, `reports/focused.json`, and `reports/response.json`. The Quality Assurance Report's parts (signatures, substantive changes, standards, attestations, Institutional Summary Form) carry over from the old Compliance Certification, without part numbers. Update them there when The Commission publishes the template for the new reports. `report.json` is not committed (it is in `.gitignore`), so each clone keeps its own.
+
+## Change the settings
+
+Run:
+
+```
+Edit-Settings.bat
+```
+
+It shows the settings in `report.json` in a window that explains each one: titles and dates, the college and its contacts, the standards, the sections of the report and their order, folders, file names, and how often to look for a new version. It checks what you enter, changes only what you edit, and keeps the settings from before as `report.before-edit.json`.
+
+To write a different report or add a new logo, use `Install-Report.bat`. To add a setting to the window, add it to the list at the top of `setup/Edit-Settings.ps1`.
 
 ## Build the report
 
@@ -205,7 +217,7 @@ Once a day, `convert_and_render.bat` asks GitHub whether there is a newer versio
 
 1. Change the number in `VERSION`.
 2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
-3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, `tests\Test-Installer.ps1 -Build`, `tests\Test-Builder.ps1`, and `tests\Test-UpdateWindow.ps1`.
+3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, `tests\Test-Installer.ps1 -Build`, `tests\Test-Builder.ps1`, `tests\Test-UpdateWindow.ps1`, and `tests\Test-Settings.ps1`.
 4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
 
 ## Configure Quarto

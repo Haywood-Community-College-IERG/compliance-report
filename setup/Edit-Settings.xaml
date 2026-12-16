@@ -1,0 +1,111 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Change your report's settings" Width="900" Height="720" MinWidth="680" MinHeight="500"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="16,6"/>
+      <Setter Property="MinWidth" Value="90"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Padding" Value="4"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Padding" Value="6,5"/>
+    </Style>
+    <Style TargetType="Label">
+      <Setter Property="Padding" Value="0,12,0,3"/>
+    </Style>
+  </Window.Resources>
+  <DockPanel>
+    <Border x:Name="Header" DockPanel.Dock="Top" Background="#5B2C83" Padding="24,14">
+      <TextBlock x:Name="HeaderText" Text="Change your report's settings" Foreground="White" FontSize="20" FontWeight="SemiBold"/>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="0,1,0,0" Padding="24,12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="Save" Content="_Save" IsDefault="True" FontWeight="SemiBold" Margin="0,0,8,0"/>
+          <Button x:Name="Close" Content="Close" IsCancel="True"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+          <TextBlock x:Name="Message" Foreground="#A80000" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+          <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <ListBox x:Name="Pages" DockPanel.Dock="Left" Width="180" Margin="16,20,0,20" BorderThickness="0" AutomationProperties.Name="Groups of settings"/>
+
+    <DockPanel Margin="16,20,24,12">
+      <TextBlock x:Name="Heading" DockPanel.Dock="Top" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4"/>
+      <Grid>
+        <ScrollViewer x:Name="PageReport" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="FieldsReport" Margin="0,0,12,0"/></ScrollViewer>
+
+        <ScrollViewer x:Name="PageCollege" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="0,0,12,0">
+            <StackPanel x:Name="FieldsCollege"/>
+            <TextBlock Text="Contacts on the PDF's title page" FontWeight="SemiBold" Margin="0,18,0,4"/>
+            <StackPanel x:Name="Contacts"/>
+            <Button x:Name="AddContact" Content="_Add a contact" HorizontalAlignment="Left"/>
+          </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel x:Name="PageStandards">
+          <TextBlock x:Name="StandardsIntro" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10"/>
+          <TextBlock x:Name="StandardsCount" DockPanel.Dock="Bottom" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
+          <Border BorderBrush="{DynamicResource {x:Static SystemColors.ActiveBorderBrushKey}}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+              <StackPanel x:Name="Standards" Margin="10" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"/>
+            </ScrollViewer>
+          </Border>
+        </DockPanel>
+
+        <DockPanel x:Name="PageSections">
+          <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10" Text="The sections of the report, in order. Word documents and PDFs come from Other Supporting Documents."/>
+          <StackPanel DockPanel.Dock="Bottom">
+            <StackPanel x:Name="SectionDetails">
+              <Label Content="_Heading of this section" Target="{Binding ElementName=SectionHeading}"/>
+              <TextBox x:Name="SectionHeading"/>
+              <StackPanel x:Name="SectionAltPanel">
+                <Label Content="Alt _text for its pages, for people who cannot see them" Target="{Binding ElementName=SectionAlt}"/>
+                <TextBox x:Name="SectionAlt"/>
+              </StackPanel>
+            </StackPanel>
+            <Label Content="Add a _document or PDF from Other Supporting Documents" Target="{Binding ElementName=NewSection}"/>
+            <DockPanel>
+              <Button x:Name="AddSection" DockPanel.Dock="Right" Content="Add" Margin="8,0,0,0" AutomationProperties.Name="Add this document or PDF to the report"/>
+              <ComboBox x:Name="NewSection"/>
+            </DockPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+            <Button x:Name="MoveUp" Content="Move _up" Margin="0,0,0,8"/>
+            <Button x:Name="MoveDown" Content="Move dow_n" Margin="0,0,0,8"/>
+            <Button x:Name="RemoveSection" Content="_Remove"/>
+          </StackPanel>
+          <ListBox x:Name="Sections" AutomationProperties.Name="Sections of the report"/>
+        </DockPanel>
+
+        <ScrollViewer x:Name="PageFolders" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="FieldsFolders" Margin="0,0,12,0"/></ScrollViewer>
+
+        <ScrollViewer x:Name="PageNames" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="0,0,12,0">
+            <TextBlock TextWrapping="Wrap" Text="Change these only if your Word documents are named differently from the ones setup creates. If they do not match the files, the build will not find your narratives."/>
+            <StackPanel x:Name="FieldsNames"/>
+          </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="PageOther" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="0,0,12,0">
+            <StackPanel x:Name="FieldsOther"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,20,0,8" Text="To write a different report (Quality Assurance, Focused, or Response) or to add a new logo file, use the setup window."/>
+            <Button x:Name="OpenSetup" Content="Open the setup _window" HorizontalAlignment="Left"/>
+            <TextBlock TextWrapping="Wrap" Margin="0,20,0,8" Text="All of these settings are in report.json. Each time you save, the settings from before are kept as report.before-edit.json."/>
+            <Button x:Name="OpenFile" Content="Open report._json" HorizontalAlignment="Left"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </DockPanel>
+  </DockPanel>
+</Window>

@@ -2,6 +2,14 @@
   "_comment": "What changed in each version. Update-Report reads this to explain an update and to bring report.json up to date. For each release, list every setting that was renamed, removed, or given a new default. Describe every setting under settings; one that is missing there is reported as not used.",
   "releases": [
     {
+      "version": "2.5.0",
+      "date": "2026-12-16",
+      "notes": [
+        "Edit-Settings.bat changes the settings in report.json in a window that explains each one. It can also add contacts, and add, remove, and reorder the sections of the report."
+      ],
+      "settings": []
+    },
+    {
       "version": "2.4.0",
       "date": "2026-12-16",
       "notes": [
