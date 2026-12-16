@@ -15,11 +15,29 @@ Check-Computer.bat -NoInstall
 #>
 param (
     # Only check. Do not offer to install anything.
-    [switch]$NoInstall
+    [switch]$NoInstall,
+    # Install this one program without asking. The setup window uses this.
+    [string]$Install,
+    # Write the results as JSON. The setup window reads this.
+    [switch]$Json
 )
 
 $ErrorActionPreference = "Stop"
 Import-Module (Join-Path $PSScriptRoot "setup\Computer.psm1") -Force
+
+if ($Json) {
+    ConvertTo-Json -InputObject @(Get-ComputerCheck) -Compress
+    exit 0
+}
+if ($Install) {
+    Write-Host "Installing $Install. Answer any questions here."
+    Write-Host ""
+    if (Install-ComputerTool -Name $Install) { exit 0 }
+    Write-Host ""
+    Write-Host "$Install was not installed." -ForegroundColor Yellow
+    $null = Read-Host "Press Enter to close this window"
+    exit 1
+}
 
 Write-Host "Checking this computer..."
 Write-Host ""

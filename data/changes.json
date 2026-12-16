@@ -2,6 +2,16 @@
   "_comment": "What changed in each version. Update-Report reads this to explain an update and to bring report.json up to date. For each release, list every setting that was renamed, removed, or given a new default. Describe every setting under settings; one that is missing there is reported as not used.",
   "releases": [
     {
+      "version": "2.3.0",
+      "date": "2026-12-16",
+      "notes": [
+        "Install-Report.bat sets up the project in a window: it checks the computer, asks which report, and fills in the title page. Run it again to change the details or move on to the next report.",
+        "Setup-Report can fill in the address, website, contact, report date, and logo, and can change them later.",
+        "The PDF now builds when the college's name has quotation marks in it, and the logo's description is read correctly for names such as St. Mary's."
+      ],
+      "settings": []
+    },
+    {
       "version": "2.2.0",
       "date": "2026-12-16",
       "notes": [

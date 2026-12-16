@@ -56,6 +56,7 @@ Not Met), the narrative instructions, and the old "Link to Artifact - Job Descri
 pwsh .\Setup-Report.ps1
 pwsh .\Setup-Report.ps1 -Report quality-assurance -SourcePath "$env:USERPROFILE\Quality Assurance Report" -Institution "Haywood Community College"
 pwsh .\Setup-Report.ps1 -Report focused -Standards 2.1,11,A
+pwsh .\Setup-Report.ps1 -ReportDate "September 8, 2027" -Logo "C:\Pictures\College logo.png"   # change these in report.json
 #>
 param (
     [ValidateSet("quality-assurance", "focused", "response")]
@@ -65,6 +66,17 @@ param (
     [string[]]$Standards,
     [string]$SourcePath,
     [string]$Institution,
+    # The rest of the title page. Once the project is set up, giving any of these (or
+    # -Institution, -SourcePath, or -Standards) changes just that in report.json.
+    [string]$Address,
+    [string]$CityStateZip,
+    [string]$Website,
+    [string]$ContactName,
+    [string]$ContactTitle,
+    [string]$ContactPhone,
+    [string]$ReportDate,
+    # An image file. It is copied to Support Files and used on the PDF title page and the website.
+    [string]$Logo,
     [string]$Principles,
     # Build the folders and templates even though the source folder is not empty.
     [Alias("CopyTemplates")]
@@ -86,7 +98,13 @@ $previous = if ($existing -and $Report -and $Report -ne $existing["report"] -and
 # With report.json already there, -CreateFolders (without -Force) keeps those settings and
 # only builds or fills in the source folder. -Force starts over with new settings.
 $reuse = $existing -and !$Force -and !$previous
-if ($reuse -and !$CreateFolders) {
+$given = $PSBoundParameters
+$changing = [bool]("Institution", "SourcePath", "Standards", "Address", "CityStateZip", "Website", "ContactName", "ContactTitle", "ContactPhone", "ReportDate", "Logo" | Where-Object { $given.ContainsKey($_) })
+if ($Logo -and !(Test-Path -LiteralPath $Logo -PathType Leaf)) {
+    Write-Error "Logo not found: $Logo"
+    exit 1
+}
+if ($reuse -and !$CreateFolders -and !$changing) {
     Write-Host "This project is already set up for: $($existing.titles.report)"
     Write-Host "Edit report.json, run again with -CreateFolders to build or fill in the source folder,"
     Write-Host "run again with -Report focused or -Report response to move on to that step,"
@@ -137,9 +155,17 @@ if ($reuse) {
     $settings = $existing
     $Report = $settings["report"]
     $templates = (Read-Preset $Report)["templates"]
-    $SourcePath = $settings["source"]["path"]
-    $Institution = $settings["institution"]["name"]
     $principles_data = Get-Content (Join-Path $PSScriptRoot $settings["principles_file"]) -Raw | ConvertFrom-Json
+    $old_source = $settings["source"]["path"]
+    if ($SourcePath) {
+        $SourcePath = $SourcePath.TrimEnd("\", "/")
+        foreach ($key in @($settings["source"].Keys | Where-Object { $_ -like "*path" })) {
+            $value = $settings["source"][$key]
+            if ($value.StartsWith($old_source)) { $settings["source"][$key] = $SourcePath + $value.Substring($old_source.Length) }
+        }
+    } else { $SourcePath = $old_source }
+    if ($Institution) { $settings["institution"]["name"] = $Institution } else { $Institution = $settings["institution"]["name"] }
+    if ($Standards) { $settings["standards"] = @(Resolve-Standards $Standards) }
     Write-Host "Using the settings in report.json: $($settings['titles']['report']), $SourcePath"
 } else {
 
@@ -262,7 +288,27 @@ if ($settings["standards"].Count -gt 0) {
     Write-Host "In this report: $($settings['standards'] -join ', ')"
 }
 
+}   # end of: if not reusing report.json
+
+### Title page
+
+$college = $settings["institution"]
+if ($given.ContainsKey("Address")) { $college["address"] = $Address }
+if ($given.ContainsKey("CityStateZip")) { $college["city_state_zip"] = $CityStateZip }
+if ($given.ContainsKey("Website")) { $college["website"] = $Website }
+if ($given.ContainsKey("ReportDate")) { $settings["report_date"] = $ReportDate }
+# These are for the first contact. Any others in report.json stay as they are.
+if ($given.ContainsKey("ContactName")) { $college["contacts"][0]["name"] = $ContactName }
+if ($given.ContainsKey("ContactTitle")) { $college["contacts"][0]["title"] = $ContactTitle }
+if ($given.ContainsKey("ContactPhone")) { $college["contacts"][0]["phone"] = $ContactPhone }
+if ($Logo) {
+    $Logo = (Resolve-Path -LiteralPath $Logo).ProviderPath
+    $college["logo"] = "images/$(Split-Path $Logo -Leaf)"
+}
+
 ### Write report.json (in a fixed, readable order)
+
+if (!$reuse -or $changing) {
 
 $order = @("report", "step", "response", "description", "principles_file", "standards", "review_team", "titles", "institution",
            "report_date", "judgment", "framing", "update_check_days", "source", "output", "documents", "copy_files", "parts")
@@ -281,8 +327,7 @@ if ($previous) {
 $ordered | ConvertTo-Json -Depth 10 | Set-Content -Path $report_json -Encoding utf8NoBOM
 Write-Host ""
 Write-Host "Wrote report.json"
-
-}   # end of: if not reusing report.json
+}
 
 ### Source folders and templates
 
@@ -655,9 +700,30 @@ if ($build) {
     }
 }
 
+if ($Logo) {
+    $logo_copy = Join-Path $settings["source"]["images_copy_path"] (Split-Path $Logo -Leaf)
+    New-Folder (Split-Path $logo_copy)
+    if ([IO.Path]::GetFullPath($logo_copy) -ne $Logo) { Copy-Item -LiteralPath $Logo -Destination $logo_copy -Force }
+    # The website's logo is set in _quarto-website.yml.
+    $site_file = Join-Path $PSScriptRoot "_quarto-website.yml"
+    $site = [IO.File]::ReadAllText($site_file)
+    $quote = { param($s) '"' + $s.Replace("\", "\\").Replace('"', '\"') + '"' }
+    $site = [regex]::Replace($site, "(?m)^(\s+logo:)[^\r\n]*", { param($m) "$($m.Groups[1].Value) $(& $quote $college['logo'])" })
+    $site = [regex]::Replace($site, "(?m)^(\s+logo-alt:)[^\r\n]*", { param($m) "$($m.Groups[1].Value) $(& $quote "$($college['name']) logo")" })
+    [IO.File]::WriteAllText($site_file, $site, $utf8)
+    Write-Host "The logo is $logo_copy"
+}
+
+$blank = @(
+    if ($college["address"] -in "", "Street Address" -or $college["city_state_zip"] -in "", "City, ST ZIP") { "address" }
+    if ($college["website"] -in "", "https://www.college.edu/") { "website" }
+    if ($college["contacts"][0]["name"] -in "", "Contact Name") { "contact" }
+    if (!$settings["report_date"]) { "report date" }
+)
 Write-Host ""
 Write-Host "Next steps:"
-Write-Host "  1. Open report.json and fill in the institution's address, website, contacts, and report date."
+if ($blank) { Write-Host "  1. Open report.json and fill in what is missing from the title page: $($blank -join ', ')." }
+else { Write-Host "  1. Look over report.json. The title page is filled in." }
 Write-Host "  2. Write each narrative (the Word document in each folder under $SourcePath)"
 Write-Host "     and put its evidence PDFs in that folder's _Artifacts folder."
 Write-Host "  3. Run convert_and_render.bat to build the website and PDF."

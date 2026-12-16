@@ -63,7 +63,21 @@ If you have never cloned a repository before, you can clone the repository by do
 
 ## Set up the report
 
-A clone builds one report at a time. After cloning, run:
+A clone builds one report at a time. There are two ways to set it up, and both do the same thing.
+
+### In a window
+
+Run:
+
+```
+Install-Report.bat
+```
+
+It checks your computer and offers to install what is missing, asks which report you are writing and where its files go, fills in the title page and logo, and can build the report to check that everything works. Run it again to change the details or move on to the next report.
+
+### From the command line
+
+After cloning, run:
 
 ```
 Setup-Report.bat
@@ -81,6 +95,14 @@ You can also give the answers on the command line:
 ```
 pwsh .\Setup-Report.ps1 -Report quality-assurance -SourcePath "C:\Users\me\Quality Assurance Report" -Institution "Haywood Community College"
 ```
+
+To fill in the title page at the same time, or to change it later, add any of these: `-Institution`, `-Address`, `-CityStateZip`, `-Website`, `-ContactName`, `-ContactTitle`, `-ContactPhone`, `-ReportDate`, and `-Logo`. For example:
+
+```
+Setup-Report.bat -ReportDate "September 8, 2027" -Logo "C:\Pictures\College logo.png"
+```
+
+`-Logo` copies the image to `Support Files` and uses it on both the PDF title page and the website.
 
 ### Move on to the next step
 
@@ -169,7 +191,7 @@ Once a day, `convert_and_render.bat` asks GitHub whether there is a newer versio
 
 1. Change the number in `VERSION`.
 2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
-3. Run `pwsh .\tests\Test-Updater.ps1` and `powershell -ExecutionPolicy Bypass -File .\tests\Test-Computer.ps1`.
+3. Run `pwsh .\tests\Test-Updater.ps1` and, with `powershell -STA -ExecutionPolicy Bypass -File`, `.\tests\Test-Computer.ps1` and `.\tests\Test-Installer.ps1 -Build`.
 4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
 
 ## Configure Quarto

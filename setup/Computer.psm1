@@ -34,6 +34,17 @@ function Get-SavedPath {
     return (@("Machine", "User") | ForEach-Object { [Environment]::GetEnvironmentVariable("Path", $_) }) -join ";"
 }
 
+function Add-SavedPath {
+    # A PATH with the saved folders it lacks. Repeating folders could make it too long for Windows.
+    param ([string]$path)
+    $folders = @($path -split ";" | Where-Object { $_ })
+    foreach ($folder in (Get-SavedPath) -split ";") {
+        $folder = [Environment]::ExpandEnvironmentVariables($folder)
+        if ($folder -and $folders -notcontains $folder) { $folders += $folder }
+    }
+    return $folders -join ";"
+}
+
 function Test-Command {
     param ([string]$name)
     return [bool](Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)
@@ -51,7 +62,7 @@ function Get-ComputerCheck {
             if ($tool.command) {
                 $found = Test-Command $tool.command
                 if (!$found) {
-                    $env:Path = "$here;$(Get-SavedPath)"
+                    $env:Path = Add-SavedPath $here
                     $found = $new_terminal = Test-Command $tool.command
                 }
                 if ($found) {
@@ -79,7 +90,7 @@ function Install-ComputerTool {
     $tool = $tools | Where-Object { $_.name -eq $Name }
     $here = $env:Path
     try {
-        $env:Path = "$here;$(Get-SavedPath)"
+        $env:Path = Add-SavedPath $here
         if ($tool.quarto) {
             & quarto install $tool.quarto | Out-Host
         } elseif (Test-Command "winget") {
@@ -91,4 +102,4 @@ function Install-ComputerTool {
     return (Get-ComputerCheck | Where-Object { $_.name -eq $Name }).status -eq "ok"
 }
 
-Export-ModuleMember -Function Get-ComputerCheck, Install-ComputerTool
+Export-ModuleMember -Function Get-ComputerCheck, Install-ComputerTool, Add-SavedPath

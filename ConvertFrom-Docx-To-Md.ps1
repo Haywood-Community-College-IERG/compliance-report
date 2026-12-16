@@ -666,8 +666,10 @@ if ($logo) {
         ($images_copy_path -and (Test-Path (Join-Path $images_copy_path (Split-Path $logo -Leaf))))
     if ($logo_found) {
         $inst_name = Get-Setting $institution "name"
-        $report.Add("report-logo: $(Q $logo)")
-        $report.Add("report-logo-alt: $(Q $(if ($inst_name) { "$inst_name logo" } else { "Institution logo" }))")
+        # Typst reads these as strings in quotes, so mark them as Typst code and escape any quotes.
+        $typst = { param($s) Q "``$($s.Replace('"', '\"'))``{=typst}" }
+        $report.Add("report-logo: $(& $typst $logo)")
+        $report.Add("report-logo-alt: $(& $typst $(if ($inst_name) { "$inst_name logo" } else { "Institution logo" }))")
     } else {
         Write-Warning "Logo $logo not found; the title page will not have one."
     }

@@ -31,6 +31,7 @@ try {
     Set-Content "$root\saved\git.bat" "@ECHO git version 2.56.1.windows.2"
     $git = Get-Status "Git"
     Check "a program installed since this terminal opened is found, with a note" ($git.status -eq "ok" -and $git.new_terminal)
+    Check "PATH does not repeat folders" ((Add-SavedPath "C:\a;$root\saved") -eq "C:\a;$root\saved")
     Check "PATH is put back" ($env:Path -eq "$root\bin;$env:SystemRoot\System32")
 
     # A stand-in for winget that writes down what it was asked and "installs" PowerShell 7.
