@@ -176,16 +176,18 @@ To bring your copy of the project up to date, run:
 Update-Report.bat
 ```
 
-It finds the newest version on GitHub and shows what is new, how many files would change, which of your own edits are affected, and which settings in `report.json` would be renamed, added, removed, or given a new default. Nothing changes until you answer `y`.
+It opens a window, finds the newest version on GitHub, and shows what is new, how many files would change, which of your own edits are affected, and which settings in `report.json` would be renamed, added, removed, or given a new default. Nothing changes until you choose **Update**, and **Undo the last update** puts everything back.
 
 - **Your settings are kept.** Only settings you left at the old default change. Anything it cannot decide, such as a standard that no longer exists, is listed for you to check.
 - **Your edits are kept.** If you changed a file that the new version also changed, such as `_quarto-website.yml`, the two are combined. Where the same lines changed, the new version is used and the file is listed so you can redo your change. (Combining files needs [git](https://git-scm.com/). Without it, the new version is used.) Word files and images you changed are left alone.
 - **Everything is backed up** in `_updates`, in a folder named with the date and time.
 
+To run it in the terminal instead, add an option:
+
 | Command | What it does |
 |---|---|
 | `Update-Report.bat -Preview` | Shows what would change, and stops. |
-| `Update-Report.bat -Details` | Lists every file that would be added, updated, or removed. Can be combined with `-Preview`. |
+| `Update-Report.bat -Details` | Lists every file that would be added, updated, or removed, then asks. Can be combined with `-Preview`. |
 | `Update-Report.bat -Undo` | Puts back the files the last update changed. |
 | `Update-Report.bat -Yes` | Updates without asking. |
 
@@ -203,7 +205,7 @@ Once a day, `convert_and_render.bat` asks GitHub whether there is a newer versio
 
 1. Change the number in `VERSION`.
 2. Add the release to `data/changes.json`: what is new, and every setting that was renamed, removed, or given a new default. Describe each new setting under `settings`.
-3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, `tests\Test-Installer.ps1 -Build`, and `tests\Test-Builder.ps1`.
+3. Run the tests from a Command Prompt, each with `powershell -STA -ExecutionPolicy Bypass -File`: `tests\Test-Scripts.ps1`, `tests\Test-Updater.ps1`, `tests\Test-Computer.ps1`, `tests\Test-Installer.ps1 -Build`, `tests\Test-Builder.ps1`, and `tests\Test-UpdateWindow.ps1`.
 4. Merge to `main`, then tag it with the same number, such as `v2.1.0`, and push the tag. The updater looks for the highest tag.
 
 ## Configure Quarto

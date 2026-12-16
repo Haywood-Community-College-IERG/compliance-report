@@ -3,6 +3,7 @@
 
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot
+Import-Module "$repo\setup\Common.psm1" -Force
 $root = Join-Path ([IO.Path]::GetTempPath()) "window-test-$([guid]::NewGuid())"
 $copy = "$root\project"
 $failed = 0

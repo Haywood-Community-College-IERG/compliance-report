@@ -7,11 +7,13 @@ param (
     [switch]$Preview,
     [switch]$Yes,
     [switch]$Details,
-    [switch]$Force
+    [switch]$Force,
+    [string]$PlanFile
 )
 
 $ErrorActionPreference = "Stop"
 Import-Module (Join-Path $PSScriptRoot "ReportUpdate.psm1") -Force
+Import-Module (Join-Path $PSScriptRoot "../setup/Common.psm1") -Force
 
 $work = Join-Path ([IO.Path]::GetTempPath()) "report-update-$([guid]::NewGuid())"
 New-Item -ItemType Directory -Path $work | Out-Null
@@ -27,6 +29,14 @@ function Show-List {
 try {
     $plan = Get-UpdatePlan -Project $Project -NewVersion $NewVersion -Work $work
 
+    if ($PlanFile) {
+        Write-Text $PlanFile (Format-Json ([ordered]@{
+            from = $plan.from; to = $plan.to; retired = $plan.retired; has_changes = $plan.has_changes
+            releases = @($plan.releases | ForEach-Object { [ordered]@{ version = $_.version; date = $_.date; notes = $_.notes } })
+            files = @($plan.files | ForEach-Object { [ordered]@{ action = $_.action; path = $_.path } })
+            settings = @($plan.settings); notices = @($plan.notices)
+        }))
+    }
     if ($plan.from -eq $plan.to) {
         Write-Host "The project files are version $($plan.to). Checking the settings in report.json."
     } else {

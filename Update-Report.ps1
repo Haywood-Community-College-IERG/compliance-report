@@ -14,7 +14,7 @@ project folder, open a terminal there, and run:
     powershell -ExecutionPolicy Bypass -File .\Update-Report.ps1
 
 .EXAMPLE
-Update-Report.bat
+Update-Report.bat              # opens the update window
 Update-Report.bat -Preview
 Update-Report.bat -Undo
 Update-Report.bat -Check     # what convert_and_render.bat runs
@@ -33,6 +33,8 @@ param (
     [switch]$Check,
     # Update even if this copy is set up for a report the new version cannot build.
     [switch]$Force,
+    # With -Preview, also write what would change to this file. The update window reads it.
+    [string]$PlanFile,
     # Use this .zip file or unzipped folder as the new version instead of downloading it.
     [string]$From
 )
@@ -113,7 +115,7 @@ try {
     }
     $steps = Join-Path $new "update/Invoke-Update.ps1"
     if (!(Test-Path $steps)) { Write-Host "There is no newer version that this script can update to."; exit 1 }
-    & $steps -Project $project -NewVersion $new -Preview:$Preview -Yes:$Yes -Details:$Details -Force:$Force
+    & $steps -Project $project -NewVersion $new -Preview:$Preview -Yes:$Yes -Details:$Details -Force:$Force -PlanFile $PlanFile
     exit $LASTEXITCODE
 } finally {
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
