@@ -94,6 +94,33 @@ try {
     Check "college's icon is kept beside the new folder name" ((Get-Content "$dir/_quarto-website.yml" -Raw) -match "(?s)principles/\*\.qmd.*images/Ours\.png")
     Check "old standards file is removed" (!(Test-Path "$dir/principles/reaffirmation.json") -and (Test-Path "$dir/data/principles.json"))
 
+    Write-Host "Edits that overlap the new version"
+    $dir = New-Copy "overlap" $v1_1
+    Edit "$dir/_quarto-website.yml" "requirements/*.qmd" "our-folder/*.qmd"
+    Edit "$dir/_quarto-website.yml" "images/Mountain.png" "images/Ours.png"
+    Edit "$dir/ConvertFrom-Docx-To-Md.ps1" "core_requirement_suffix" "our_suffix"
+    Check "update succeeds and lists both files" ((Update $dir @("-From", $new, "-Yes")) -eq 0 -and $output -match "(?s)overlap: the new version is used there.*_quarto-website\.yml")
+    $site = Get-Content "$dir/_quarto-website.yml" -Raw
+    Check "new version is used where they overlap, with no conflict marks" ($site.Contains("principles/*.qmd") -and !$site.Contains("our-folder") -and !$site.Contains("<<<<<<<"))
+    Check "other edits in that file are kept" ($site.Contains("images/Ours.png"))
+    Check "a script with overlapping edits is the new version" (!(Compare-Object (Get-Content "$dir/ConvertFrom-Docx-To-Md.ps1") (Get-Content "$new/ConvertFrom-Docx-To-Md.ps1")))
+    Check "the edited files are in the backup" ((Get-Content "$dir/_updates/*/files/_quarto-website.yml" -Raw).Contains("our-folder") -and (Get-Content "$dir/_updates/*/files/ConvertFrom-Docx-To-Md.ps1" -Raw).Contains("our_suffix"))
+
+    Write-Host "A computer without git"
+    $dir = New-Copy "no-git" "v2.0.0"
+    Edit "$dir/custom.scss" '$custom1: #7030A0' '$custom1: #004B33'
+    Add-Content "$dir/README.md" "Our own note"
+    $path = $env:PATH
+    $env:PATH = ($path -split ";" | Where-Object { $_ -and !(Test-Path (Join-Path $_ "git.*")) }) -join ";"
+    try {
+        if (Get-Command git -ErrorAction SilentlyContinue) { throw "Test setup: git is still on the PATH" }
+        $code = Update $dir @("-From", $new, "-Yes")
+    } finally { $env:PATH = $path }
+    Check "update succeeds" ($code -eq 0)
+    Check "a file only the college changed is kept" ((Get-Content "$dir/custom.scss" -Raw).Contains("#004B33"))
+    Check "a file both changed is the new version, and is listed" (!(Get-Content "$dir/README.md" -Raw).Contains("Our own note") -and $output -match "(?s)overlap: the new version is used there.*README\.md")
+    Check "the college's copy is in the backup" ((Get-Content "$dir/_updates/*/files/README.md" -Raw).Contains("Our own note"))
+
     Write-Host "Fifth-Year copies are refused"
     $dir = New-Copy "fifth-year" $v1_1
     Set-Content "$dir/report.json" '{ "report": "fifth-year", "response": false, "titles": {} }'
