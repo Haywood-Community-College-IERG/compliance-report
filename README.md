@@ -201,7 +201,7 @@ It builds the website and PDF, shows how far along it is, and lists what to fix 
 
 Each build keeps a log in `_logs`, named with the date and time. It starts with how the build turned out and what to fix. The newest 30 are kept, and **Open logs** shows them.
 
-To build from the command line, run `convert_and_render.bat`. The finished report is in `Accreditation_Report` and `Accreditation_Report.zip` either way.
+To build from the command line, run `convert_and_render.bat`, or `convert_and_render_log.bat` to keep the same kind of log. For a hard problem, `convert_and_render_log.bat trace` also logs how each piece of text was read. The finished report is in `Accreditation_Report` and `Accreditation_Report.zip` either way.
 
 ## Update to a new version
 

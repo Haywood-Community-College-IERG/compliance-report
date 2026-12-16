@@ -25,8 +25,10 @@ IF %errorlevel% neq 0 (
     EXIT /b 1
 )
 
-SET TRACE=
-IF "%1"=="trace" SET TRACE=%1
+IF "%1"=="trace" (
+    CALL "%~dp0convert_and_render_log.bat" trace
+    EXIT /b
+)
 
 SET CLEANUP=
 IF "%1"=="cleanup" SET CLEANUP=%1
@@ -61,10 +63,6 @@ IF "%CLEANUP%" NEQ "" (
     EXIT /b 0
 )
 
-IF "%TRACE%"=="trace" (
-    ECHO Tracing output.
-)
-
 :: A PDF that is open in Acrobat cannot be replaced. Say so now, not after everything is built.
 FOR %%f IN ("%DST_PATH%\%AccredShareLocalDir%\*.pdf") DO (
     2>NUL (>>"%%f" (CALL )) || (
@@ -74,12 +72,7 @@ FOR %%f IN ("%DST_PATH%\%AccredShareLocalDir%\*.pdf") DO (
 )
 
 ECHO Migrate Word documents to markdown.
-IF "%TRACE%"=="trace" (
-    ECHO Trace output to ConvertFrom-Docx-To-Md.log.
-    CMD /C .\ConvertFrom-Docx-To-Md.bat >ConvertFrom-Docx-To-Md.log 2>&1 
-) ELSE (
-    CMD /C .\ConvertFrom-Docx-To-Md.bat
-)
+CMD /C .\ConvertFrom-Docx-To-Md.bat
 
 @REM Without this, the pages from the last build would be built again.
 IF ERRORLEVEL 1 (
@@ -89,13 +82,7 @@ IF ERRORLEVEL 1 (
 
 ECHO.
 ECHO Render markdown to website.
-IF "%TRACE%"=="trace" (
-    ECHO Trace output to trace_website.log.
-    CMD /C .\render_log.bat website
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\extract_errors.ps1
-) ELSE (
-    CMD /C .\render.bat website
-)
+CMD /C .\render.bat website
 
 @REM If the previous batch file returns an error, exit with error code.
 IF ERRORLEVEL 1 (
@@ -104,12 +91,7 @@ IF ERRORLEVEL 1 (
 )
 
 ECHO Render markdown to pdf.
-IF "%TRACE%"=="trace" (
-    ECHO Trace output to trace_pdf.log.
-    CMD /C .\render_log.bat pdf 
-) ELSE (
-    CMD /C .\render.bat pdf
-)
+CMD /C .\render.bat pdf
 
 @REM If the previous batch file returns an error, exit with error code.
 IF ERRORLEVEL 1 (

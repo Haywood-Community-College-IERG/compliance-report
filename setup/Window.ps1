@@ -9,6 +9,7 @@
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 $project = Split-Path $PSScriptRoot
 Import-Module (Join-Path $PSScriptRoot "Computer.psm1") -Force
+Import-Module (Join-Path $PSScriptRoot "BuildLog.psm1") -Force
 $windows_powershell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 
 $layout = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $layout_file))
@@ -50,18 +51,8 @@ function Join-Arguments {
 ### Logs
 
 function Save-Log {
-    # Keep what a build or install wrote, in _logs, named with the date and time. Keeps the newest 30.
     param ([string]$name, [string]$text, [string]$summary)
-    try {
-        $folder = Join-Path $project "_logs"
-        $null = New-Item -ItemType Directory -Force -Path $folder
-        $time = Get-Date
-        $file = Join-Path $folder "$($time.ToString('yyyy-MM-dd HHmmss')) $name.txt"
-        $line = [Environment]::NewLine
-        $top = "$name, $($time.ToString('yyyy-MM-dd h:mm:ss tt'))$line$(($summary -split '\r?\n') -join $line)$line$('-' * 70)$line"
-        [IO.File]::WriteAllText($file, $top + ($text -replace "\r?\n", $line), (New-Object Text.UTF8Encoding($true)))
-        Get-ChildItem -LiteralPath $folder -Filter *.txt | Sort-Object Name -Descending | Select-Object -Skip 30 | Remove-Item -Force
-    } catch { }   # a log is not worth stopping for
+    $null = Save-ProjectLog $project $name $text $summary
 }
 
 ### Opening another of the windows

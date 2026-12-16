@@ -6,7 +6,7 @@
       "date": "2026-12-16",
       "notes": [
         "The windows open without a terminal behind them.",
-        "Each build keeps a log in _logs, named with the date and time. The build window has a button to open them.",
+        "Each build keeps a log in _logs, named with the date and time. The build window has a button to open them. convert_and_render_log.bat keeps the same kind of log for a build in the terminal, and replaces render_log.bat and extract_errors.ps1.",
         "Quarto, Java, and Git install for just you, so you do not need an administrator."
       ],
       "settings": []

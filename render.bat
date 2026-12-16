@@ -12,4 +12,5 @@ REM In PowerShell, use $env:QUARTO_LOG_LEVEL="DEBUG"
 SET PROFILE=website
 IF NOT "%1"=="" SET PROFILE=%1
 
-quarto render --profile=%PROFILE% --no-cache
+:: convert_and_render_log.bat sets REPORT_TRACE.
+quarto render --profile=%PROFILE% --no-cache %REPORT_TRACE%

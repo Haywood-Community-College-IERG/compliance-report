@@ -116,6 +116,15 @@ try {
     Save-Log "Test" "x" "y"
     Check "only the newest 30 logs are kept" (@(Get-ChildItem "$copy\_logs").Count -eq 30 -and (Test-Path $log.FullName))
 
+    Write-Host "The same build in a terminal"
+    $window_log = $text -replace "(?s)^[^\n]*\n(.*?)-{70}.*", '$1'
+    $said = & cmd.exe /d /c "`"$copy\convert_and_render_log.bat`" trace" | Out-String
+    $log = Get-ChildItem "$copy\_logs\* Build with trace.txt" | Select-Object -Last 1
+    $text = [IO.File]::ReadAllText($log.FullName)
+    Check "its log starts the same way as the window's" ($LASTEXITCODE -eq 0 -and ($text -replace "(?s)^[^\n]*\n(.*?)-{70}.*", '$1') -ceq $window_log)
+    Check "the terminal shows what to fix and where the log is" ($said.Contains("- Standard 2.1: The evidence file Missing-Policy.pdf is missing.") -and $said.Contains("Log: $($log.FullName)"))
+    Check "trace adds its detail" ($text.Contains("[trace]"))
+
     Write-Host "A picture without alt text"
     $fake = "(W) accreditation: Image has no alt text (Standard 2.1 - /images/x.png). Add alt text in Word.`r`nRender markdown to pdf.`r`nERROR: error: PDF/UA-1 error: missing alt text`r`nERROR: Typst compilation failed"
     Complete-Build 1 $fake
